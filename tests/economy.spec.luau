@@ -1,0 +1,55 @@
+--!strict
+local expect = require("./expect")
+local Economy = require("../src/shared/Logic/Economy")
+
+local NOW = 1000
+local NO_BOOST = { coins2x = false, friend = false, group = false }
+
+local function plant(id: string, mutations: { string }?, readyAt: number?): Economy.PlantState
+	return { id = id, mutations = mutations or {}, plantedAt = 0, readyAt = readyAt or 0 }
+end
+
+return {
+	["commune Prairie = 1/s"] = function()
+		expect(Economy.plantIncome(plant("prairie_common"))):toBe(1)
+	end,
+	["mythique Ciel dorée + géante"] = function()
+		expect(Economy.plantIncome(plant("ciel_mythic", { "golden", "giant" }))):toBe(80000 * 200 * 2 * 3)
+	end,
+	["plante inconnue = 0"] = function()
+		expect(Economy.plantIncome(plant("nope_common"))):toBe(0)
+	end,
+	["mutation inconnue ignorée"] = function()
+		expect(Economy.plantIncome(plant("prairie_common", { "bogus", "golden" }))):toBe(2)
+	end,
+	["plante pas mûre compte 0"] = function()
+		local g = { plant("prairie_common"), plant("prairie_common", nil, NOW + 1) }
+		expect(Economy.incomePerSecond(g, NOW, NO_BOOST)):toBe(1)
+	end,
+	["plante mûre pile à now compte"] = function()
+		expect(Economy.incomePerSecond({ plant("prairie_common", nil, NOW) }, NOW, NO_BOOST)):toBe(1)
+	end,
+	["bonus x2 + ami + groupe = 230 sur 100"] = function()
+		-- verger_common = 5 ; 20 plantes = 100/s
+		local g = {}
+		for _ = 1, 20 do
+			table.insert(g, plant("verger_common"))
+		end
+		expect(Economy.incomePerSecond(g, NOW, NO_BOOST)):toBe(100)
+		expect(Economy.incomePerSecond(g, NOW, { coins2x = true, friend = true, group = true })):toBeCloseTo(230)
+	end,
+	["strengthCost"] = function()
+		expect(Economy.strengthCost(0)):toBe(25)
+		expect(Economy.strengthCost(1)):toBe(52)
+	end,
+	["slotCost"] = function()
+		expect(Economy.slotCost(7)):toBe(100)
+		expect(Economy.slotCost(8)):toBe(300)
+	end,
+	["luck"] = function()
+		expect(Economy.luck({ vip = true, superLuck = true, luckBoostUntil = 0 }, 0)):toBeCloseTo(2.4)
+		expect(Economy.luck({ vip = false, superLuck = false, luckBoostUntil = 0 }, 0)):toBe(1)
+		expect(Economy.luck({ vip = true, superLuck = false, luckBoostUntil = 100 }, 50)):toBeCloseTo(2.4)
+		expect(Economy.luck({ vip = false, superLuck = false, luckBoostUntil = 50 }, 50)):toBe(1)
+	end,
+}
