@@ -35,6 +35,7 @@ local claimButton: TextButton
 local lastClaim = -math.huge
 local autoOpened = false
 local hasThrown = false -- premier « landed » reçu pendant cette session
+local firstThrows: number? = nil -- lancers au premier état reçu : 0 = le panneau s'ouvrira à cause du premier lancer
 
 local function throwsOf(state: Store.State): number
 	local stats = state.stats
@@ -81,9 +82,14 @@ local function render(state: Store.State)
 	claimButton.Text = if canClaim then Labels.Daily.claim else Labels.Daily.claimed
 	Theme.setEnabled(claimButton, canClaim)
 
+	if firstThrows == nil then
+		firstThrows = throwsOf(state)
+	end
 	if canClaim and not autoOpened and (hasThrown or throwsOf(state) > 0) then
 		autoOpened = true
-		task.delay(if hasThrown then AFTER_LANDED_DELAY else AUTO_OPEN_DELAY, function()
+		-- L'état (throws = 1) arrive avant le toast « landed » : on se fie au premier état vu.
+		local afterFirstThrow = hasThrown or firstThrows == 0
+		task.delay(if afterFirstThrow then AFTER_LANDED_DELAY else AUTO_OPEN_DELAY, function()
 			local latest = Store.get()
 			if latest then
 				local _, stillClaimable = currentDay(latest)

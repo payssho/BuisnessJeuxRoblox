@@ -51,10 +51,24 @@ function GardenService.serverPlantCount(): number
 	return count
 end
 
-local function newPlant(plantId: string, now: number): Economy.PlantState
+-- Plantes retirées du jardin vers le sac pendant la session : les replanter ne relance pas
+-- le tirage Géante (sinon Retirer → Planter en boucle serait un reroll gratuit).
+local noRoll: { [Player]: { [string]: number } } = {}
+
+local function rollGiant(player: Player, plantId: string): boolean
+	local counts = noRoll[player]
+	local n = counts and counts[plantId] or 0
+	if n > 0 then
+		counts[plantId] = if n > 1 then n - 1 else nil
+		return false
+	end
+	return rng:NextNumber() < Config.GIANT_CHANCE
+end
+
+local function newPlant(player: Player, plantId: string, now: number): Economy.PlantState
 	return {
 		id = plantId,
-		mutations = if rng:NextNumber() < Config.GIANT_CHANCE then { "giant" } else {},
+		mutations = if rollGiant(player, plantId) then { "giant" } else {},
 		plantedAt = now,
 		readyAt = now + maturityOf(plantId),
 	}
@@ -75,7 +89,7 @@ local function replacePlant(player: Player, bagIndex: number)
 		end
 		replaced = data.garden[weakest].id
 		data.bag[bagIndex] = replaced :: string
-		data.garden[weakest] = newPlant(plantId, os.time())
+		data.garden[weakest] = newPlant(player, plantId, os.time())
 		if RetentionService.isRareOrBetter(plantId) then
 			RetentionService.track(player, "plantRare", 1)
 		end
@@ -115,7 +129,7 @@ local function onPlant(player: Player, bagIndex: any)
 			return
 		end
 		planted = true
-		table.insert(data.garden, newPlant(plantId, os.time()))
+		table.insert(data.garden, newPlant(player, plantId, os.time()))
 		if RetentionService.isRareOrBetter(plantId) then
 			RetentionService.track(player, "plantRare", 1)
 		end
@@ -174,6 +188,9 @@ local function onUproot(player: Player, gardenIndex: any)
 		if #data.bag < Validate.BAG_MAX then
 			table.insert(data.bag, plant.id)
 			toBag = plant.id
+			local counts = noRoll[player] or {}
+			counts[plant.id] = (counts[plant.id] or 0) + 1
+			noRoll[player] = counts
 		else
 			coins = Economy.uprootValue(plant)
 			data.coins += coins
@@ -241,6 +258,7 @@ function GardenService.start()
 	Players.PlayerRemoving:Connect(function(player)
 		pendingIncome[player] = nil
 		lastPush[player] = nil
+		noRoll[player] = nil
 	end)
 
 	task.spawn(function()
