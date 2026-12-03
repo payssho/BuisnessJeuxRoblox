@@ -264,6 +264,9 @@ local function onPurchase(payload: { [string]: any })
 		text = string.format(L.gotBoost3x, Format.duration(payload.coinsBoostSeconds))
 	elseif type(payload.tiers) == "number" then
 		text = string.format(L.gotSkip, payload.tiers, payload.tier or 0)
+		if type(payload.coins) == "number" then
+			text ..= string.format(L.gotSkipCoins, Format.number(payload.coins))
+		end
 	elseif type(payload.plantId) == "string" then
 		local def = Config.Plants[payload.plantId]
 		text = string.format(L.gotSeed, if def then def.name else payload.plantId)

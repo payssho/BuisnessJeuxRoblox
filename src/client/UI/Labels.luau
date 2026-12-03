@@ -120,6 +120,7 @@ Labels.Shop = {
 	gotSeedsCoins = "%d graine(s) au sac, +%s pièces (sac plein)",
 	gotBoost3x = "Pièces x3 pendant %s",
 	gotSkip = "+%d paliers de saison (palier %d)",
+	gotSkipCoins = " · +%s pièces pour les paliers manquants",
 	boost3xActive = "Pièces x3 active : encore %s",
 	seasonMax = "Palier max",
 }

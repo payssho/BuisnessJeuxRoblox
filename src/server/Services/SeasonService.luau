@@ -48,10 +48,19 @@ function SeasonService.addXp(player: Player, amount: number)
 end
 
 -- seasonSkip : +SKIP_TIERS paliers. À appeler dans un update (ou un grant de ShopService).
-function SeasonService.skip(data: Profile): Summary
+-- Paliers réellement gagnés (plafond 20) ; chaque palier manquant est payé en pièces (Config.Season.SKIP_FALLBACK).
+function SeasonService.skip(data: Profile, income: number): Summary
 	local season = currentSeason(data)
-	Season.skipTiers(season, Config.Season.SKIP_TIERS)
-	return { tiers = Config.Season.SKIP_TIERS, tier = Season.tierOf(season.xp) }
+	local gained = Season.skipTiers(season, Config.Season.SKIP_TIERS)
+	local missing = Config.Season.SKIP_TIERS - gained
+	local summary: Summary = { tiers = gained, tier = Season.tierOf(season.xp) }
+	if missing > 0 then
+		local fb = Config.Season.SKIP_FALLBACK
+		local coins = missing * math.floor(Economy.packCoins(fb.floor, fb.seconds, income))
+		data.coins += coins
+		summary.coins = coins
+	end
+	return summary
 end
 
 -- Pièces d'une récompense « coins » : au moins floor, sinon revenu/s × secondes.

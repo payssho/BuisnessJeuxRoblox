@@ -99,11 +99,13 @@ function Season.addXp(season: SeasonState, amount: number): SeasonState
 	return season
 end
 
--- Avance de `count` paliers (au moins l'XP du palier visé). Renvoie l'état.
-function Season.skipTiers(season: SeasonState, count: number): SeasonState
-	local target = math.min(TIERS, Season.tierOf(season.xp) + count)
+-- Avance de `count` paliers (au moins l'XP du palier visé, plafonné à TIERS).
+-- Renvoie le nombre de paliers réellement gagnés (0 à count).
+function Season.skipTiers(season: SeasonState, count: number): number
+	local before = Season.tierOf(season.xp)
+	local target = math.min(TIERS, before + count)
 	season.xp = math.max(season.xp, Season.xpForTier(target))
-	return season
+	return Season.tierOf(season.xp) - before
 end
 
 local function trackOf(season: SeasonState, track: string): Claims?

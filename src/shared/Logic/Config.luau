@@ -163,7 +163,7 @@ Config.Monetization = {
 -- meilleur biome atteint ; luck { seconds } = chance x2 ; golden = prochaine plante plantée Dorée ; title.
 -- Les listes Free / Premium (index = palier) sont construites ci-dessous : tout est réglable ici.
 Config.Season = {
-	START = 1796256000, -- 2026-12-01 00:00 UTC
+	START = 1796083200, -- 2026-12-01 00:00 UTC
 	LENGTH = 28 * 86400,
 	TIERS = 20,
 	FIRST_TIER_XP = 40,
@@ -172,6 +172,7 @@ Config.Season = {
 	XP_PLANT = 3,
 	XP_QUEST = 25,
 	SKIP_TIERS = 5, -- produit seasonSkip : +5 paliers
+	SKIP_FALLBACK = { seconds = 600, floor = 1000 }, -- par palier non donné (proche du 20) : pièces = max(floor, revenu/s x seconds)
 	GOLDEN_MUTATION = "golden",
 	TITLE_TIER = 10, -- palier premium qui offre le titre « Jardinier de saison »
 	TITLE = "Jardinier de saison",

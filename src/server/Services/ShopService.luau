@@ -175,8 +175,8 @@ function GRANTS.boost3x(_player, data, now)
 end
 
 -- +5 paliers de saison.
-function GRANTS.seasonSkip(_player, data, _now)
-	return SeasonService.skip(data)
+function GRANTS.seasonSkip(player, data, now)
+	return SeasonService.skip(data, incomeOf(player, data, now))
 end
 
 -- Effets hors profil, après l'enregistrement du reçu. Un échec est signalé, jamais silencieux.

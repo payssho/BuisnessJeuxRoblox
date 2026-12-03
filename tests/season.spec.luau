@@ -56,6 +56,15 @@ return {
 		expect(Season.tierOf(s.xp)):toBe(20)
 		expect(s.xp):toBe(Season.xpForTier(20))
 	end,
+	["skipTiers renvoie les paliers réellement gagnés"] = function()
+		local s = Season.fresh(START)
+		expect(Season.skipTiers(s, 5)):toBe(5)
+		expect(Season.tierOf(s.xp)):toBe(5)
+		s.xp = Season.xpForTier(18)
+		expect(Season.skipTiers(s, 5)):toBe(2)
+		expect(Season.skipTiers(s, 5)):toBe(0)
+		expect(Season.tierOf(s.xp)):toBe(20)
+	end,
 	["reconcile : nouvelle saison remet XP et réclamations à zéro"] = function()
 		local s = reached(3)
 		Season.markClaimed(s, 1, "free")
