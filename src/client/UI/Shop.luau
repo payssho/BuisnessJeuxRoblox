@@ -21,6 +21,7 @@ local Theme = require(script.Parent.Theme)
 local Labels = require(script.Parent.Labels)
 local Panels = require(script.Parent.Panels)
 local Store = require(script.Parent.Store)
+local Nudge = require(script.Parent.Nudge)
 local Toasts = require(script.Parent.Toasts)
 local ToastBus = require(script.Parent.Parent.ToastBus)
 
@@ -201,6 +202,12 @@ local function renderCard(key: string, card: Card, state: Store.State)
 		card.button.Text = if id == 0 then L.studioTest else L.buy
 		Theme.setEnabled(card.button, true)
 	end
+
+	-- Flèche rouge : offre de départ, ou fiches Chance / Pièces x3 juste après un lancer Épique+.
+	local purchasable = card.button:GetAttribute("Enabled") == true
+	local hint = (key == "starter" and state.starterOffer == true)
+		or ((key == "luck15" or key == "boost3x") and Nudge.boostHint(state))
+	Nudge.mark(card.button, purchasable and hint)
 
 	local visible = card.tab == currentTab
 	if key == "starter" then

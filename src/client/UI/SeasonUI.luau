@@ -18,6 +18,7 @@ local Labels = require(script.Parent.Labels)
 local Panels = require(script.Parent.Panels)
 local Shop = require(script.Parent.Shop)
 local Store = require(script.Parent.Store)
+local Nudge = require(script.Parent.Nudge)
 local Toasts = require(script.Parent.Toasts)
 local ToastBus = require(script.Parent.Parent.ToastBus)
 
@@ -265,15 +266,19 @@ local function render(state: Store.State)
 			if claims[tostring(row.tier)] == true then
 				button.Text = L.claimed
 				Theme.setEnabled(button, false)
+				Nudge.mark(button, false)
 			elseif track == "premium" and not hasPass then
 				button.Text = L.locked
 				Theme.setEnabled(button, false)
+				Nudge.mark(button, false)
 			elseif tier < row.tier then
 				button.Text = L.notReached
 				Theme.setEnabled(button, false)
+				Nudge.mark(button, false)
 			else
 				button.Text = L.claim
 				Theme.setEnabled(button, true)
+				Nudge.mark(button, true)
 			end
 		end
 	end

@@ -3,7 +3,8 @@
 -- puis Quêtes / Cadeau / Boutique, puis Pass (Pass Saison, pleine largeur ; Cadeau en doré quand le cadeau du jour est disponible, Boutique
 -- toujours dorée). Badge « VIP » sur le cadre des stats si le pass est possédé ; bouton « Auto : ON/OFF »
 -- sous le menu, visible seulement avec le pass Lancer auto (état gardé par le serveur).
--- Quand les pièces augmentent, un « +N » s'envole à côté du compteur.
+-- Quand les pièces augmentent, un « +N » s'envole à côté du compteur ; les vrais gains font voler des pièces
+-- jusqu'au compteur (RewardFx). Flèches rouges sur les boutons quand une action utile est possible (Nudge).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -16,6 +17,9 @@ local Theme = require(script.Parent.Theme)
 local Labels = require(script.Parent.Labels)
 local Panels = require(script.Parent.Panels)
 local Store = require(script.Parent.Store)
+local RewardFx = require(script.Parent.RewardFx)
+local Nudge = require(script.Parent.Nudge)
+local Rewards = require(Shared.Logic.Rewards)
 
 local Hud = {}
 
@@ -127,7 +131,13 @@ local function render(state: Store.State)
 	autoButton.Text = string.format(Labels.Shop.auto, if autoOn then Labels.Shop.on else Labels.Shop.off)
 	autoButton.BackgroundColor3 = if autoOn then Theme.Colors.primary else Theme.Colors.panelLight
 	if lastCoins ~= nil and state.coins > lastCoins then
-		popCoins(state.coins - lastCoins)
+		local gain = state.coins - lastCoins
+		-- Revenu passif et petits gains : le « +N » discret ; vrais gains : pièces qui volent jusqu'au compteur.
+		if Rewards.shouldFly(gain, lastCoins, state.incomePerSecond) then
+			RewardFx.coins(gain, nil, Rewards.isHuge(gain, lastCoins, state.incomePerSecond))
+		else
+			popCoins(gain)
+		end
 	end
 	lastCoins = state.coins
 end
@@ -186,8 +196,9 @@ function Hud.build(parent: Instance)
 	Theme.list(stats, Enum.FillDirection.Vertical, 2)
 	stats.Parent = column
 
-	local _, coins = statRow(stats, 1, Theme.Colors.coin, Theme.Colors.coin, 26)
+	local coinDot, coins = statRow(stats, 1, Theme.Colors.coin, Theme.Colors.coin, 26)
 	coinsLabel = coins
+	RewardFx.setCoinTarget(coinDot, coinsLabel)
 	coinsLabel.Text = "0"
 	-- Calque des « +N » : à droite du nombre de pièces, hors du flux de la liste.
 	popupLayer = Instance.new("Frame")
@@ -241,6 +252,13 @@ function Hud.build(parent: Instance)
 	dailyButton = menuButtons[5]
 	shopButton = menuButtons[6]
 	seasonButton = menuButtons[7]
+	-- Flèches rouges (clés de Nudges.compute).
+	Nudge.attach(menuButtons[1], "bag")
+	Nudge.attach(menuButtons[3], "upgrades")
+	Nudge.attach(menuButtons[4], "quests")
+	Nudge.attach(menuButtons[5], "daily")
+	Nudge.attach(menuButtons[6], "shop")
+	Nudge.attach(menuButtons[7], "season")
 	shopButton.BackgroundColor3 = Theme.Colors.coin
 	seasonButton.BackgroundColor3 = Theme.Colors.secondary
 
