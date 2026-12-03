@@ -72,6 +72,7 @@ Labels.Shop = {
 	buy = "Acheter",
 	owned = "Possédé",
 	soon = "Bientôt",
+	studioTest = "Tester (Studio)",
 	price = "R$ %s",
 	offerTag = "Offre de départ",
 	luckActive = "Chance x2 active : encore %s",

@@ -43,6 +43,28 @@ World.BUILT_BIOMES = {
 	{ id = "desert", from = 500, to = 560 },
 }
 
+-- Point d'atterrissage visuel d'un lancer. Le lancer part toujours vers +Z (le couloir), quelle que soit
+-- l'orientation du joueur. Jusqu'au Désert, 1 m = 1 stud (les panneaux de distance sont justes) ;
+-- au-delà, la distance est comprimée en échelle log dans le Désert construit (far = true).
+World.LANE_HALF_WIDTH = 20
+World.LANDING_MARGIN = 4
+World.LANDING_MIN_Z = 6
+World.FAR_FROM = 500 -- début du Désert
+World.FAR_MAX_DISTANCE = 2000000 -- distance qui atterrit tout au bout du couloir
+
+function World.landingPoint(fromX: number, distance: number): { x: number, z: number, far: boolean }
+	local half = World.LANE_HALF_WIDTH - World.LANDING_MARGIN
+	local x = math.clamp(fromX, -half, half)
+	local d = if distance == distance then math.max(distance, 0) else 0
+	local lastZ = World.BUILT_BIOMES[#World.BUILT_BIOMES].to - 10
+	if d <= World.FAR_FROM then
+		return { x = x, z = math.max(d, World.LANDING_MIN_Z), far = false }
+	end
+	local span = lastZ - World.FAR_FROM
+	local frac = math.log(d / World.FAR_FROM) / math.log(World.FAR_MAX_DISTANCE / World.FAR_FROM)
+	return { x = x, z = World.FAR_FROM + span * math.clamp(frac, 0, 1), far = true }
+end
+
 World.BiomeColors = {
 	prairie = { 112, 178, 84 },
 	verger = { 74, 138, 62 },

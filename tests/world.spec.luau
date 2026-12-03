@@ -149,4 +149,27 @@ return {
 		expect(World.lightingFor("rain").brightness < World.lightingFor("sunny").brightness):toBe(true)
 		expect(World.lightingFor("rain").atmosphereDensity > World.lightingFor("sunny").atmosphereDensity):toBe(true)
 	end,
+	["lancer : toujours dans le couloir, 1 m = 1 stud jusqu'au Désert"] = function()
+		local a = World.landingPoint(30, 50)
+		expect(a.x):toBe(World.LANE_HALF_WIDTH - World.LANDING_MARGIN)
+		expect(a.z):toBe(50)
+		expect(a.far):toBe(false)
+		local b = World.landingPoint(-100, 250)
+		expect(b.x):toBe(-(World.LANE_HALF_WIDTH - World.LANDING_MARGIN))
+		expect(b.z):toBe(250)
+		expect(World.landingPoint(0, 1).z):toBe(World.LANDING_MIN_Z)
+		expect(World.landingPoint(0, 0 / 0).z):toBe(World.LANDING_MIN_Z)
+	end,
+	["lancer lointain : comprimé dans le Désert, jamais devant le joueur"] = function()
+		local lastZ = World.BUILT_BIOMES[#World.BUILT_BIOMES].to
+		local prev = World.FAR_FROM
+		for _, d in { 600, 2000, 10000, 50000, 250000, 1000000, 5000000 } do
+			local p = World.landingPoint(0, d)
+			expect(p.far):toBe(true)
+			expect(p.z >= prev):toBe(true)
+			expect(p.z <= lastZ - 10):toBe(true)
+			prev = p.z
+		end
+		expect(World.landingPoint(0, 2000) .z < World.landingPoint(0, 1000000).z):toBe(true)
+	end,
 }
