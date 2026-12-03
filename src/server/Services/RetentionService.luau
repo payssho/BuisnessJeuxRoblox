@@ -20,6 +20,7 @@ local Remotes = require(Shared.Remotes)
 local DataService = require(script.Parent.DataService)
 local Entitlements = require(script.Parent.Entitlements)
 local Clock = require(script.Parent.Clock)
+local SeasonService = require(script.Parent.SeasonService)
 local AnalyticsService = require(script.Parent.AnalyticsService)
 
 type Profile = Data.Profile
@@ -45,12 +46,7 @@ local function toastError(player: Player, reason: string)
 end
 
 local function incomeOf(player: Player, data: Profile, now: number): number
-	local boosts = Entitlements.get(player)
-	return Economy.incomePerSecond(data.garden, now, {
-		coins2x = boosts.coins2x,
-		friend = boosts.friend,
-		group = boosts.group,
-	})
+	return Economy.incomePerSecond(data.garden, now, Entitlements.incomeBoosts(player, data.coinsBoostUntil, now))
 end
 
 -- Régénère les quêtes si le jour a changé. Modifie data sans envoyer l'état. Renvoie true si régénérées.
@@ -277,6 +273,7 @@ local function onClaimQuest(player: Player, rawIndex: any)
 		q.claimed = true
 		reward = math.floor(q.reward)
 		profile.coins += reward
+		SeasonService.addXp(player, Config.Season.XP_QUEST)
 	end)
 	AnalyticsService.logEconomy(player, "Source", reward, data.coins, AnalyticsService.Transaction.Gameplay, "Quest")
 end

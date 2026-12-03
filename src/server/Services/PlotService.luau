@@ -12,7 +12,9 @@ local Config = require(Shared.Logic.Config)
 local World = require(Shared.Logic.World)
 local PlantModels = require(Shared.Visuals.PlantModels)
 local Validate = require(Shared.Logic.Validate)
+local Season = require(Shared.Logic.Season)
 local DataService = require(script.Parent.DataService)
+local Clock = require(script.Parent.Clock)
 local Entitlements = require(script.Parent.Entitlements)
 local WorldBuilder = require(script.Parent.Parent.World.WorldBuilder)
 
@@ -28,6 +30,7 @@ local plotOf: { [Player]: number } = {}
 local pendingRender: { [Player]: boolean } = {}
 local signatures: { [Player]: string } = {}
 local lastCoins: { [Player]: number } = {}
+local lastSignText: { [Player]: string } = {}
 
 local function rgb(t: { number }): Color3
 	return Color3.fromRGB(t[1], t[2], t[3])
@@ -44,6 +47,22 @@ local function setSignText(plot: Model, text: string)
 	local label = gui and gui:FindFirstChild("Label")
 	if label and label:IsA("TextLabel") then
 		label.Text = text
+	end
+end
+
+-- Texte du panneau du propriétaire, avec le titre de saison s'il est débloqué. Réécrit seulement s'il change.
+local function refreshSign(player: Player)
+	local index = plotOf[player]
+	local plot = if index then plots[index] else nil
+	local data = DataService.get(player)
+	if plot == nil or data == nil then
+		return
+	end
+	local title = if Season.hasTitle(data.season, Clock.now()) then Config.Season.TITLE else nil
+	local text = World.ownerSignText(player.DisplayName, title)
+	if lastSignText[player] ~= text then
+		lastSignText[player] = text
+		setSignText(plot, text)
 	end
 end
 
@@ -192,6 +211,8 @@ local function assign(player: Player)
 			plotOf[player] = index
 			plot:SetAttribute("OwnerUserId", player.UserId)
 			setSignText(plot, World.ownerSignText(player.DisplayName))
+			lastSignText[player] = nil
+			refreshSign(player)
 			player:SetAttribute("PlotIndex", index)
 			local data = DataService.get(player)
 			lastCoins[player] = if data then data.coins else 0
@@ -208,6 +229,7 @@ local function free(player: Player)
 	pendingRender[player] = nil
 	signatures[player] = nil
 	lastCoins[player] = nil
+	lastSignText[player] = nil
 	if index == nil then
 		return
 	end
@@ -287,6 +309,7 @@ function PlotService.start()
 		assign(player)
 	end)
 	DataService.changed.Event:Connect(scheduleRender)
+	DataService.changed.Event:Connect(refreshSign)
 	Players.PlayerRemoving:Connect(free)
 
 	-- Profils déjà chargés si le service démarre après DataService.

@@ -70,4 +70,11 @@ return {
 		expect(Economy.uprootValue(plant("prairie_common", { "golden", "giant", "bogus" }))):toBe(360)
 		expect(Economy.uprootValue(plant("nope", { "giant" }))):toBe(15)
 	end,
+	["boost x3 : triple le revenu, cumulable avec x2 (x6)"] = function()
+		local g = { plant("verger_common"), plant("verger_common") } -- 10/s
+		expect(Economy.incomePerSecond(g, NOW, { coins2x = false, friend = false, group = false, coins3x = true })):toBe(30)
+		expect(Economy.incomePerSecond(g, NOW, { coins2x = true, friend = false, group = false, coins3x = true })):toBe(60)
+		expect(Economy.incomePerSecond(g, NOW, { coins2x = true, friend = false, group = false, coins3x = false })):toBe(20)
+		expect(Economy.incomePerSecond(g, NOW, NO_BOOST)):toBe(10)
+	end,
 }

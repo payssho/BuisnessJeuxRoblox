@@ -104,6 +104,7 @@ Config.Monetization = {
 		slots6 = 0,
 		vip = 0,
 		superLuck = 0,
+		seasonPass = 0,
 	},
 	Products = {
 		starter = 0,
@@ -115,6 +116,9 @@ Config.Monetization = {
 		coins299 = 0,
 		coins999 = 0,
 		mysterySeed = 0,
+		boost3x = 0,
+		mysteryTriple = 0,
+		seasonSkip = 0,
 	},
 	Prices = {
 		coins2x = 99,
@@ -123,6 +127,7 @@ Config.Monetization = {
 		slots6 = 249,
 		vip = 399,
 		superLuck = 1199,
+		seasonPass = 499,
 		starter = 49,
 		luck15 = 39,
 		instantGrow = 19,
@@ -132,6 +137,9 @@ Config.Monetization = {
 		coins299 = 299,
 		coins999 = 999,
 		mysterySeed = 29,
+		boost3x = 49,
+		mysteryTriple = 79,
+		seasonSkip = 99,
 	},
 	-- Packs de pièces : max(floor, revenu/s × seconds).
 	CoinPacks = {
@@ -146,6 +154,61 @@ Config.Monetization = {
 	LUCK_BOOST_SECONDS = 900,
 	MYSTERY_LUCK_MULT = 2,
 	MYSTERY_FALLBACK_SECONDS = 600, -- sac plein : revenu de la plante × 600 en pièces
+	BOOST3X_SECONDS = 600, -- boost « pièces x3 » : 10 min, cumulable
 }
+
+-- Pass Saison : 20 paliers, piste gratuite + piste premium (gamepass seasonPass).
+-- Palier n = FIRST_TIER_XP + STEP_XP·(n−1) XP en plus du précédent. Saison de LENGTH secondes à partir de START.
+-- Récompenses (Reward) : coins { seconds, floor } = max(floor, revenu/s × seconds) ; seed { rarity } = graine du
+-- meilleur biome atteint ; luck { seconds } = chance x2 ; golden = prochaine plante plantée Dorée ; title.
+-- Les listes Free / Premium (index = palier) sont construites ci-dessous : tout est réglable ici.
+Config.Season = {
+	START = 1796256000, -- 2026-12-01 00:00 UTC
+	LENGTH = 28 * 86400,
+	TIERS = 20,
+	FIRST_TIER_XP = 40,
+	STEP_XP = 10,
+	XP_THROW = 1,
+	XP_PLANT = 3,
+	XP_QUEST = 25,
+	SKIP_TIERS = 5, -- produit seasonSkip : +5 paliers
+	GOLDEN_MUTATION = "golden",
+	TITLE_TIER = 10, -- palier premium qui offre le titre « Jardinier de saison »
+	TITLE = "Jardinier de saison",
+	LUCK_SECONDS = 900,
+} :: { [string]: any }
+
+do
+	local free = {}
+	local premium = {}
+	for tier = 1, Config.Season.TIERS do
+		-- Gratuit : pièces, graine rare/épique aux paliers 5·10·15, chance x2 aux paliers 4·8·12·16·20.
+		if tier == 5 or tier == 10 then
+			free[tier] = { kind = "seed", rarity = "rare" }
+		elseif tier == 15 then
+			free[tier] = { kind = "seed", rarity = "epic" }
+		elseif tier % 4 == 0 then
+			free[tier] = { kind = "luck", seconds = Config.Season.LUCK_SECONDS }
+		else
+			free[tier] = { kind = "coins", seconds = 90 + 30 * tier, floor = 100 + 50 * tier }
+		end
+		-- Premium : plus de pièces, graines épiques/légendaires, Dorée garantie, titre, graine mythique au 20.
+		if tier == 20 then
+			premium[tier] = { kind = "seed", rarity = "mythic" }
+		elseif tier == Config.Season.TITLE_TIER then
+			premium[tier] = { kind = "title" }
+		elseif tier % 5 == 0 then
+			premium[tier] = { kind = "golden" }
+		elseif tier == 12 or tier == 16 or tier == 18 then
+			premium[tier] = { kind = "seed", rarity = "legendary" }
+		elseif tier % 3 == 0 then
+			premium[tier] = { kind = "seed", rarity = "epic" }
+		else
+			premium[tier] = { kind = "coins", seconds = 240 + 60 * tier, floor = 300 + 100 * tier }
+		end
+	end
+	Config.Season.Free = free
+	Config.Season.Premium = premium
+end
 
 return Config

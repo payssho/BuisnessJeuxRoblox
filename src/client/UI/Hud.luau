@@ -1,6 +1,6 @@
 --!strict
 -- HUD en haut à gauche : pièces, revenu/s, portée max, météo ; boutons Sac / Jardin / Améliorer,
--- puis Quêtes / Cadeau / Boutique (Cadeau en doré quand le cadeau du jour est disponible, Boutique
+-- puis Quêtes / Cadeau / Boutique, puis Pass (Pass Saison, pleine largeur ; Cadeau en doré quand le cadeau du jour est disponible, Boutique
 -- toujours dorée). Badge « VIP » sur le cadre des stats si le pass est possédé ; bouton « Auto : ON/OFF »
 -- sous le menu, visible seulement avec le pass Lancer auto (état gardé par le serveur).
 -- Quand les pièces augmentent, un « +N » s'envole à côté du compteur.
@@ -32,6 +32,7 @@ local weatherDot: Frame
 local bagButton: TextButton
 local dailyButton: TextButton
 local shopButton: TextButton
+local seasonButton: TextButton
 local autoButton: TextButton
 local vipBadge: Frame
 local dailyReady = false
@@ -104,6 +105,7 @@ local function refreshMenuColors()
 			then Theme.Colors.primary
 			elseif button == dailyButton and dailyReady then Theme.Colors.coin
 			elseif button == shopButton then Theme.Colors.coin
+			elseif button == seasonButton then Theme.Colors.secondary
 			else Theme.Colors.panelLight
 	end
 end
@@ -218,6 +220,14 @@ function Hud.build(parent: Instance)
 	menu2.Parent = column
 	Theme.list(menu2, Enum.FillDirection.Horizontal, MENU_GAP)
 
+	local menu3 = Instance.new("Frame")
+	menu3.Name = "Menu3"
+	menu3.BackgroundTransparency = 1
+	menu3.Size = UDim2.fromOffset(WIDTH, Theme.BUTTON_HEIGHT)
+	menu3.LayoutOrder = 4
+	menu3.Parent = column
+	Theme.list(menu3, Enum.FillDirection.Horizontal, MENU_GAP)
+
 	menuButtons = {
 		menuButton(menu, 1, "Sac", "bag"),
 		menuButton(menu, 2, "Jardin", "garden"),
@@ -225,11 +235,14 @@ function Hud.build(parent: Instance)
 		menuButton(menu2, 1, Labels.Menu.quests, "quests"),
 		menuButton(menu2, 2, Labels.Menu.daily, "daily"),
 		menuButton(menu2, 3, Labels.Menu.shop, "shop"),
+		menuButton(menu3, 1, Labels.Menu.season, "season", 1),
 	}
 	bagButton = menuButtons[1]
 	dailyButton = menuButtons[5]
 	shopButton = menuButtons[6]
+	seasonButton = menuButtons[7]
 	shopButton.BackgroundColor3 = Theme.Colors.coin
+	seasonButton.BackgroundColor3 = Theme.Colors.secondary
 
 	-- Lancer auto (pass) : bascule côté serveur, l'état revient dans le prochain instantané.
 	autoButton = Theme.button({
@@ -240,7 +253,7 @@ function Hud.build(parent: Instance)
 		color = Theme.Colors.panelLight,
 		parent = column,
 	})
-	autoButton.LayoutOrder = 4
+	autoButton.LayoutOrder = 5
 	autoButton.Visible = false
 	Theme.onClick(autoButton, function()
 		Remotes.ToggleAuto:FireServer()

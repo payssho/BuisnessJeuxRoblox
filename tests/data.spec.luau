@@ -92,4 +92,26 @@ return {
 		expect(p.firstJoin):toBe(0)
 		expect(Data.reconcile({ firstJoin = 123 } :: any).firstJoin):toBe(123)
 	end,
+	["profil ancien sans season / nextGolden / coinsBoostUntil : champs ajoutés, saison à zéro"] = function()
+		local saved: any = { coins = 10 }
+		local p = Data.reconcile(saved)
+		expect(p.season.xp):toBe(0)
+		expect(p.season.id):toBe(0)
+		expect(next(p.season.free)):toBe(nil)
+		expect(next(p.season.premium)):toBe(nil)
+		expect(p.nextGolden):toBe(false)
+		expect(p.coinsBoostUntil):toBe(0)
+		local Season = require("../src/shared/Logic/Season")
+		local reconciled = Season.reconcile(p.season, Config.Season.START)
+		expect(reconciled.id):toBe(1)
+		expect(reconciled.xp):toBe(0)
+	end,
+	["profil avec season sauvegardée : conservée"] = function()
+		local saved: any = { season = { id = 1, xp = 55, free = { ["1"] = true }, premium = {} }, nextGolden = true, coinsBoostUntil = 99 }
+		local p = Data.reconcile(saved)
+		expect(p.season.xp):toBe(55)
+		expect(p.season.free["1"]):toBe(true)
+		expect(p.nextGolden):toBe(true)
+		expect(p.coinsBoostUntil):toBe(99)
+	end,
 }

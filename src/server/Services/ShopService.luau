@@ -22,6 +22,7 @@ local Remotes = require(Shared.Remotes)
 local DataService = require(script.Parent.DataService)
 local Entitlements = require(script.Parent.Entitlements)
 local ThrowService = require(script.Parent.ThrowService)
+local SeasonService = require(script.Parent.SeasonService)
 local WeatherService = require(script.Parent.WeatherService)
 local AnalyticsService = require(script.Parent.AnalyticsService)
 
@@ -55,12 +56,7 @@ for key, id in M.Passes do
 end
 
 local function incomeOf(player: Player, data: Profile, now: number): number
-	local boosts = Entitlements.get(player)
-	return Economy.incomePerSecond(data.garden, now, {
-		coins2x = boosts.coins2x,
-		friend = boosts.friend,
-		group = boosts.group,
-	})
+	return Economy.incomePerSecond(data.garden, now, Entitlements.incomeBoosts(player, data.coinsBoostUntil, now))
 end
 
 local function luckOf(player: Player, data: Profile, now: number): number
@@ -136,16 +132,51 @@ coinPack("coins99")
 coinPack("coins299")
 coinPack("coins999")
 
-function GRANTS.mysterySeed(player, data, now)
+-- Un tirage de graine mystère (chance x2) : dans le sac s'il reste de la place, sinon pièces. Même tirage pour x1 et x3.
+local function rollMystery(player: Player, data: Profile, now: number): (string, number)
 	local luck = luckOf(player, data, now) * M.MYSTERY_LUCK_MULT
 	local plantId = Throw.rollPlant(data.maxDistance, luck, nextNumber)
 	if #data.bag >= Validate.BAG_MAX then
 		local coins = seedFallbackCoins(plantId)
 		data.coins += coins
-		return { coins = coins, rolled = plantId }
+		return plantId, coins
 	end
 	table.insert(data.bag, plantId)
+	return plantId, 0
+end
+
+function GRANTS.mysterySeed(player, data, now)
+	local plantId, coins = rollMystery(player, data, now)
+	if coins > 0 then
+		return { coins = coins, rolled = plantId }
+	end
 	return { plantId = plantId }
+end
+
+-- 3 graines mystère : { plantIds = graines au sac, coins = pièces des graines qui ne rentraient pas }.
+function GRANTS.mysteryTriple(player, data, now)
+	local plantIds = {}
+	local coins = 0
+	for _ = 1, 3 do
+		local plantId, fallback = rollMystery(player, data, now)
+		if fallback > 0 then
+			coins += fallback
+		else
+			table.insert(plantIds, plantId)
+		end
+	end
+	return { plantIds = plantIds, coins = if coins > 0 then coins else nil }
+end
+
+-- Pièces x3 pendant 10 min (cumulable : la durée s'ajoute), se multiplie avec le pass x2.
+function GRANTS.boost3x(_player, data, now)
+	data.coinsBoostUntil = math.max(now, data.coinsBoostUntil) + M.BOOST3X_SECONDS
+	return { coinsBoostSeconds = data.coinsBoostUntil - now }
+end
+
+-- +5 paliers de saison.
+function GRANTS.seasonSkip(_player, data, _now)
+	return SeasonService.skip(data)
 end
 
 -- Effets hors profil, après l'enregistrement du reçu. Un échec est signalé, jamais silencieux.

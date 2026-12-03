@@ -31,6 +31,11 @@ Labels.Error = {
 	daily_claimed = "Cadeau déjà récupéré",
 	bag_full_daily = "Sac plein : pièces à la place",
 	bag_full_auto = "Sac plein : lancer auto en pause",
+	season_not_reached = "Palier pas encore atteint",
+	season_claimed = "Récompense déjà réclamée",
+	season_no_premium = "Piste premium verrouillée",
+	season_bad_tier = "Palier invalide",
+	season_bad_track = "Piste invalide",
 } :: { [string]: string }
 
 -- Vente (sac) et retrait (jardin).
@@ -63,6 +68,7 @@ Labels.Menu = {
 	quests = "Quêtes",
 	daily = "Cadeau",
 	shop = "Boutique",
+	season = "Pass",
 }
 
 -- Boutique : nom et effet de chaque pass / produit (clés de Config.Monetization).
@@ -88,11 +94,15 @@ Labels.Shop = {
 		slots6 = { name = "+6 cases", effect = "6 cases de jardin en plus (jusqu'à 30)" },
 		vip = { name = "VIP", effect = "+20 % de chance de rareté et badge VIP" },
 		superLuck = { name = "Super Chance", effect = "Chance de rareté x2, pour toujours" },
+		seasonPass = { name = "Pass Saison", effect = "Piste premium : plus de pièces, graines rares, Dorée garantie, titre" },
 		starter = { name = "Pack de départ", effect = "Pièces, une graine épique et 30 min de chance x2" },
 		luck15 = { name = "Boost chance 15 min", effect = "Chance de rareté x2 pendant 15 min (cumulable)" },
 		instantGrow = { name = "Pousse instantanée", effect = "Toutes les plantes du jardin mûrissent tout de suite" },
 		forceWeather = { name = "Météo forcée", effect = "Un orage pour tout le serveur, ton nom affiché" },
 		mysterySeed = { name = "Graine mystère", effect = "Une graine de ta zone, tirée avec une chance x2" },
+		boost3x = { name = "Pièces x3 · 10 min", effect = "Revenu x3 pendant 10 min, cumulable avec le x2" },
+		mysteryTriple = { name = "3 graines mystère", effect = "Trois graines de ta zone, tirées avec une chance x2" },
+		seasonSkip = { name = "Saut de saison", effect = "+5 paliers de Pass Saison tout de suite" },
 		coins25 = { name = "Bourse de pièces", effect = "Au moins 5 min de revenu" },
 		coins99 = { name = "Sac de pièces", effect = "Au moins 25 min de revenu" },
 		coins299 = { name = "Coffre de pièces", effect = "Au moins 1 h 30 de revenu" },
@@ -106,6 +116,43 @@ Labels.Shop = {
 	gotLuck = "Chance x2 pendant %s",
 	gotGrow = "%d plante(s) mûres",
 	gotWeather = "Orage lancé !",
+	gotSeeds = "%d graines ajoutées au sac",
+	gotSeedsCoins = "%d graine(s) au sac, +%s pièces (sac plein)",
+	gotBoost3x = "Pièces x3 pendant %s",
+	gotSkip = "+%d paliers de saison (palier %d)",
+	boost3xActive = "Pièces x3 active : encore %s",
+	seasonMax = "Palier max",
+}
+
+-- Pass Saison.
+Labels.Season = {
+	title = "Pass Saison",
+	tier = "Palier %d",
+	free = "Gratuit",
+	premium = "Premium",
+	claim = "Réclamer",
+	claimed = "Réclamé",
+	locked = "Verrouillé",
+	notReached = "À venir",
+	unlock = "Débloquer (%s R$)",
+	unlocked = "Piste premium débloquée",
+	lockedHint = "Débloque la piste premium pour réclamer ses récompenses",
+	progress = "Palier %d / %d · %s / %s XP",
+	maxed = "Tous les paliers sont atteints !",
+	endsIn = "Fin de saison dans %s",
+	how = "XP : lancer +%d, planter +%d, quête +%d",
+	rewardCoins = "%s de revenu (min. %s)",
+	rewardSeed = "Graine %s",
+	rewardLuck = "Chance x2 · %s",
+	rewardGolden = "Prochaine plante Dorée",
+	rewardTitle = "Titre : %s",
+	-- Toast à la réclamation.
+	gotCoins = "+%s pièces",
+	gotSeed = "%s ajoutée au sac",
+	gotSeedCoins = "Sac plein : +%s pièces à la place de la graine",
+	gotLuck = "Chance x2 pendant %s",
+	gotGolden = "Ta prochaine plante sera Dorée !",
+	gotTitle = "Titre « %s » affiché sur ta parcelle",
 }
 
 Labels.Daily = {

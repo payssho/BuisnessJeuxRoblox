@@ -22,6 +22,9 @@ export type Profile = {
 	maxDistance: number,
 	firstJoin: number,
 	onboarding: { step: number },
+	season: { id: number, xp: number, free: { [string]: boolean }, premium: { [string]: boolean } },
+	nextGolden: boolean, -- la prochaine plante plantée sera Dorée (récompense du pass / roue)
+	coinsBoostUntil: number, -- fin du boost « pièces x3 » (unix)
 }
 
 local Data = {}
@@ -46,6 +49,9 @@ function Data.template(): Profile
 		maxDistance = 0,
 		firstJoin = 0, -- horodatage unix de la première connexion (posé au premier chargement)
 		onboarding = { step = 0 }, -- dernière étape validée de l'entonnoir d'accueil (Logic/Onboarding)
+		season = { id = 0, xp = 0, free = {}, premium = {} }, -- Logic/Season.reconcile le remet à zéro à chaque nouvelle saison
+		nextGolden = false,
+		coinsBoostUntil = 0,
 	}
 end
 

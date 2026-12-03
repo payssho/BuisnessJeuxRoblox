@@ -13,6 +13,8 @@ local Remotes = require(Shared.Remotes)
 local DataService = require(script.Parent.DataService)
 local Entitlements = require(script.Parent.Entitlements)
 local RetentionService = require(script.Parent.RetentionService)
+local SeasonService = require(script.Parent.SeasonService)
+local Config = require(Shared.Logic.Config)
 local AnalyticsService = require(script.Parent.AnalyticsService)
 
 local ThrowService = {}
@@ -60,6 +62,7 @@ function ThrowService.performThrow(player: Player, charge: number, opts: { auto:
 		data.maxDistance = math.max(data.maxDistance, distance)
 		RetentionService.track(player, "throw", 1)
 		RetentionService.track(player, "harvest", 1)
+		SeasonService.addXp(player, Config.Season.XP_THROW)
 	end)
 
 	-- La plante va au sac dès le lancer : premier lancer et première récolte arrivent ensemble.

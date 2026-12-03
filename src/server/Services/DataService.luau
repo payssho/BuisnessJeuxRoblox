@@ -9,6 +9,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Data = require(Shared.Logic.Data)
 local Economy = require(Shared.Logic.Economy)
 local Daily = require(Shared.Logic.Daily)
+local Season = require(Shared.Logic.Season)
 local Config = require(Shared.Logic.Config)
 local Remotes = require(Shared.Remotes)
 local ProfileStore = require(script.Parent.Parent.Vendor.ProfileStore)
@@ -53,12 +54,8 @@ local function snapshot(player: Player, data: Profile): { [string]: any }
 		out[key] = (data :: any)[key]
 	end
 	-- Revenu courant (plantes mûres, boosts compris) : calculé ici pour que le HUD n'ait pas à connaître les passes.
-	local boosts = Entitlements.get(player)
-	out.incomePerSecond = Economy.incomePerSecond(data.garden, os.time(), {
-		coins2x = boosts.coins2x,
-		friend = boosts.friend,
-		group = boosts.group,
-	})
+	local now = os.time()
+	out.incomePerSecond = Economy.incomePerSecond(data.garden, now, Entitlements.incomeBoosts(player, data.coinsBoostUntil, now))
 	-- Quotidien disponible ? (même horloge que RetentionService, décalable dans Studio)
 	out.dailyStatus = Daily.status(data.daily, Clock.now())
 	-- Boutique : passes possédés, cases du pass (profile.slots reste la valeur sauvegardée), lancer auto,
@@ -67,6 +64,10 @@ local function snapshot(player: Player, data: Profile): { [string]: any }
 	out.slotBonus = Entitlements.slotBonus(player)
 	out.autoThrowOn = Entitlements.flag(player, "autoOn")
 	out.luckBoostUntil = data.luckBoostUntil
+	-- Pass Saison : vue réconcilie avec la saison en cours (sans toucher au profil), boost x3 et Dorée en attente.
+	out.season = Season.reconcile(table.clone(data.season), Clock.now())
+	out.coinsBoostUntil = data.coinsBoostUntil
+	out.nextGolden = data.nextGolden
 	out.serverTime = os.time()
 	out.starterOffer = data.starterPackBought ~= true
 		and (data.firstJoin == 0 or Clock.now() - data.firstJoin < Config.STARTER_OFFER_DAYS * 86400)

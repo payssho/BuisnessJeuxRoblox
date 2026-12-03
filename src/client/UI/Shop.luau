@@ -16,6 +16,7 @@ local Config = require(Shared.Logic.Config)
 local Economy = require(Shared.Logic.Economy)
 local Format = require(Shared.Logic.Format)
 local Remotes = require(Shared.Remotes)
+local Season = require(Shared.Logic.Season)
 local Theme = require(script.Parent.Theme)
 local Labels = require(script.Parent.Labels)
 local Panels = require(script.Parent.Panels)
@@ -33,8 +34,8 @@ local PROMPT_COOLDOWN = 0.5
 
 local TABS = { "passes", "boosts", "coins" }
 local ITEMS: { [string]: { string } } = {
-	passes = { "coins2x", "strength2x", "autoThrow", "slots6", "vip", "superLuck" },
-	boosts = { "starter", "luck15", "instantGrow", "forceWeather", "mysterySeed" },
+	passes = { "seasonPass", "coins2x", "strength2x", "autoThrow", "slots6", "vip", "superLuck" },
+	boosts = { "starter", "luck15", "boost3x", "instantGrow", "forceWeather", "mysterySeed", "mysteryTriple", "seasonSkip" },
 	coins = { "coins25", "coins99", "coins299", "coins999" },
 }
 
@@ -176,6 +177,12 @@ local function renderCard(key: string, card: Card, state: Store.State)
 		card.effect.Text = if left > 0
 			then string.format(L.luckActive, Format.duration(left))
 			else L.items[key].effect
+	elseif key == "boost3x" then
+		local now = if type(state.serverTime) == "number" then state.serverTime else os.time()
+		local left = (if type(state.coinsBoostUntil) == "number" then state.coinsBoostUntil else 0) - now
+		card.effect.Text = if left > 0
+			then string.format(L.boost3xActive, Format.duration(left))
+			else L.items[key].effect
 	end
 
 	if owned then
@@ -186,6 +193,9 @@ local function renderCard(key: string, card: Card, state: Store.State)
 		Theme.setEnabled(card.button, false)
 	elseif key == "instantGrow" and not anyGrowing(state) then
 		card.button.Text = Labels.Garden.nothingGrowing
+		Theme.setEnabled(card.button, false)
+	elseif key == "seasonSkip" and Season.tierOf(state.season.xp) >= Season.TIERS then
+		card.button.Text = L.seasonMax
 		Theme.setEnabled(card.button, false)
 	else
 		card.button.Text = if id == 0 then L.studioTest else L.buy
@@ -245,6 +255,15 @@ local function onPurchase(payload: { [string]: any })
 	local text: string
 	if payload.pass == true then
 		text = string.format(L.gotPass, name)
+	elseif type(payload.plantIds) == "table" then
+		local count = #payload.plantIds
+		text = if type(payload.coins) == "number"
+			then string.format(L.gotSeedsCoins, count, Format.number(payload.coins))
+			else string.format(L.gotSeeds, count)
+	elseif type(payload.coinsBoostSeconds) == "number" then
+		text = string.format(L.gotBoost3x, Format.duration(payload.coinsBoostSeconds))
+	elseif type(payload.tiers) == "number" then
+		text = string.format(L.gotSkip, payload.tiers, payload.tier or 0)
 	elseif type(payload.plantId) == "string" then
 		local def = Config.Plants[payload.plantId]
 		text = string.format(L.gotSeed, if def then def.name else payload.plantId)
@@ -260,6 +279,11 @@ local function onPurchase(payload: { [string]: any })
 		text = name
 	end
 	Toasts.show(string.format(L.thanks, text), Theme.Colors.primary)
+end
+
+-- Invite d'achat (ou achat simulé dans Studio) : utilisée aussi par le panneau Pass.
+function Shop.buy(key: string)
+	prompt(key)
 end
 
 function Shop.build()

@@ -14,6 +14,7 @@ local Remotes = require(Shared.Remotes)
 local DataService = require(script.Parent.DataService)
 local Entitlements = require(script.Parent.Entitlements)
 local RetentionService = require(script.Parent.RetentionService)
+local SeasonService = require(script.Parent.SeasonService)
 local AnalyticsService = require(script.Parent.AnalyticsService)
 
 local INCOME_TICK = 1 -- secondes
@@ -65,10 +66,17 @@ local function rollGiant(player: Player, plantId: string): boolean
 	return rng:NextNumber() < Config.GIANT_CHANCE
 end
 
-local function newPlant(player: Player, plantId: string, now: number): Economy.PlantState
+-- data : profil en cours de modification (dans un DataService.update). Si la prochaine plante doit être Dorée
+-- (récompense du pass), la mutation est ajoutée et le drapeau retiré dans ce même update.
+local function newPlant(player: Player, plantId: string, now: number, data: { nextGolden: boolean }): Economy.PlantState
+	local mutations = if rollGiant(player, plantId) then { "giant" } else {}
+	if data.nextGolden then
+		table.insert(mutations, Config.Season.GOLDEN_MUTATION)
+		data.nextGolden = false
+	end
 	return {
 		id = plantId,
-		mutations = if rollGiant(player, plantId) then { "giant" } else {},
+		mutations = mutations,
 		plantedAt = now,
 		readyAt = now + maturityOf(plantId),
 	}
@@ -89,7 +97,8 @@ local function replacePlant(player: Player, bagIndex: number)
 		end
 		replaced = data.garden[weakest].id
 		data.bag[bagIndex] = replaced :: string
-		data.garden[weakest] = newPlant(player, plantId, os.time())
+		data.garden[weakest] = newPlant(player, plantId, os.time(), data)
+		SeasonService.addXp(player, Config.Season.XP_PLANT)
 		if RetentionService.isRareOrBetter(plantId) then
 			RetentionService.track(player, "plantRare", 1)
 		end
@@ -129,7 +138,8 @@ local function onPlant(player: Player, bagIndex: any)
 			return
 		end
 		planted = true
-		table.insert(data.garden, newPlant(player, plantId, os.time()))
+		table.insert(data.garden, newPlant(player, plantId, os.time(), data))
+		SeasonService.addXp(player, Config.Season.XP_PLANT)
 		if RetentionService.isRareOrBetter(plantId) then
 			RetentionService.track(player, "plantRare", 1)
 		end
@@ -210,12 +220,8 @@ local function creditPlayer(player: Player, elapsed: number, now: number, clock:
 	if not data then
 		return
 	end
-	local boosts = Entitlements.get(player)
-	local income = Economy.incomePerSecond(data.garden, now, {
-		coins2x = boosts.coins2x,
-		friend = boosts.friend,
-		group = boosts.group,
-	}) * elapsed
+	local income = Economy.incomePerSecond(data.garden, now, Entitlements.incomeBoosts(player, data.coinsBoostUntil, now))
+		* elapsed
 	local total = (pendingIncome[player] or 0) + income
 	local whole = math.floor(total)
 	pendingIncome[player] = total - whole

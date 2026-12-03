@@ -10,6 +10,7 @@ local UpgradeService = require(script.Services.UpgradeService)
 local PlotService = require(script.Services.PlotService)
 local RetentionService = require(script.Services.RetentionService)
 local ShopService = require(script.Services.ShopService)
+local SeasonService = require(script.Services.SeasonService)
 local AnalyticsService = require(script.Services.AnalyticsService)
 
 DataService.onLoaded.Event:Connect(function(player: Player, data)
@@ -24,6 +25,7 @@ WeatherVisuals.start()
 AnalyticsService.start() -- avant DataService : étape 1 de l'entonnoir posée à onLoaded
 RetentionService.start() -- avant DataService : son écoute de onLoaded doit être branchée
 ShopService.start() -- idem (vérification des passes à l'arrivée)
+SeasonService.start()
 DataService.start()
 ThrowService.start()
 GardenService.start()
