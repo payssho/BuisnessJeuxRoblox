@@ -68,6 +68,14 @@ function DataService.update(player: Player, fn: (Profile) -> ())
 	sendState(player, data)
 end
 
+-- Renvoie l'état filtré au joueur sans rien modifier (ex. après des crédits de revenu groupés).
+function DataService.pushState(player: Player)
+	local data = DataService.get(player)
+	if data then
+		sendState(player, data)
+	end
+end
+
 local function releaseProfile(player: Player)
 	local profile = profiles[player]
 	if not profile then
