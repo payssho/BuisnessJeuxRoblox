@@ -13,6 +13,7 @@ local Labels = require(script.Parent.Labels)
 local Panels = require(script.Parent.Panels)
 local Store = require(script.Parent.Store)
 local Toasts = require(script.Parent.Toasts)
+local ToastBus = require(script.Parent.Parent.ToastBus)
 
 local QuestsUI = {}
 
@@ -218,7 +219,7 @@ function QuestsUI.build()
 	end
 	buildCodeEntry(panel.footer :: Frame)
 
-	Remotes.Toast.OnClientEvent:Connect(onToast)
+	ToastBus.subscribe("code", onToast)
 	Store.subscribe(render)
 end
 

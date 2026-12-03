@@ -15,6 +15,7 @@ local Labels = require(script.Parent.Labels)
 local Panels = require(script.Parent.Panels)
 local Store = require(script.Parent.Store)
 local Toasts = require(script.Parent.Toasts)
+local ToastBus = require(script.Parent.Parent.ToastBus)
 
 local DailyUI = {}
 
@@ -180,7 +181,7 @@ function DailyUI.build()
 		Remotes.ClaimDaily:FireServer()
 	end)
 
-	Remotes.Toast.OnClientEvent:Connect(onToast)
+	ToastBus.subscribe("daily", onToast)
 	Store.subscribe(render)
 end
 

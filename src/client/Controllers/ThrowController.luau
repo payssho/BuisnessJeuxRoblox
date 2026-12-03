@@ -14,6 +14,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Logic.Config)
 local Remotes = require(Shared.Remotes)
 local Effects = require(script.Parent.Effects)
+local ToastBus = require(script.Parent.Parent.ToastBus)
 
 local ThrowController = {}
 
@@ -289,7 +290,8 @@ function ThrowController.start()
 		setGauge(charge)
 	end)
 
-	Remotes.Toast.OnClientEvent:Connect(onToast)
+	ToastBus.subscribe("landed", onToast)
+	ToastBus.subscribe("error", onToast)
 
 	player.CharacterRemoving:Connect(cancelCharge)
 end

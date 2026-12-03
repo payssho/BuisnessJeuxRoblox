@@ -1,14 +1,17 @@
 --!strict
--- Fenêtre « Bon retour » : revenu hors-ligne crédité à la connexion (Toast kind = "welcomeBack").
--- Au-dessus des panneaux ; se ferme avec OK.
+-- Fenêtre « Bon retour » : revenu hors-ligne crédité à la connexion.
+-- Deux sources (au cas où l'une arrive avant que l'interface écoute) : le Toast kind = "welcomeBack"
+-- (via ToastBus) et le champ ponctuel pendingWelcome = { coins, seconds } du premier état.
+-- Dédoublonnées par (pièces, secondes). Au-dessus des panneaux ; se ferme avec OK.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Format = require(Shared.Logic.Format)
-local Remotes = require(Shared.Remotes)
 local Theme = require(script.Parent.Theme)
 local Labels = require(script.Parent.Labels)
+local Store = require(script.Parent.Store)
+local ToastBus = require(script.Parent.Parent.ToastBus)
 
 local WelcomeBack = {}
 
@@ -17,6 +20,19 @@ local SIZE = Vector2.new(440, 280)
 local frame: Frame
 local bodyLabel: TextLabel
 local awayLabel: TextLabel
+local shownKey: string? = nil
+
+local function showOnce(info: any)
+	if typeof(info) ~= "table" or type(info.coins) ~= "number" or type(info.seconds) ~= "number" then
+		return
+	end
+	local key = `{info.coins}:{info.seconds}`
+	if key == shownKey then
+		return
+	end
+	shownKey = key
+	WelcomeBack.show(info.coins, info.seconds)
+end
 
 function WelcomeBack.show(coins: number, seconds: number)
 	bodyLabel.Text = string.format(Labels.Welcome.body, Format.number(coins))
@@ -85,13 +101,9 @@ function WelcomeBack.build(parent: Instance)
 
 	frame.Parent = parent
 
-	Remotes.Toast.OnClientEvent:Connect(function(payload: any)
-		if typeof(payload) ~= "table" or payload.kind ~= "welcomeBack" then
-			return
-		end
-		if type(payload.coins) == "number" and type(payload.seconds) == "number" then
-			WelcomeBack.show(payload.coins, payload.seconds)
-		end
+	ToastBus.subscribe("welcomeBack", showOnce)
+	Store.subscribe(function(state)
+		showOnce(state.pendingWelcome)
 	end)
 end
 

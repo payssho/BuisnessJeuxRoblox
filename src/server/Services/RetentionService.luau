@@ -27,7 +27,6 @@ local ROLLOVER_CHECK = 60 -- secondes entre deux vérifications du changement de
 local CODE_COOLDOWN = 2 -- secondes entre deux essais de code
 local CODE_MAX_LENGTH = 20
 local DAILY_BAG_FULL_SECONDS = 600 -- plante légendaire refusée (sac plein) : 600 s de son revenu
-local WELCOME_DELAY = 3 -- secondes : laisse l'interface du client se brancher avant le message
 
 local RetentionService = {}
 
@@ -123,6 +122,9 @@ local function recomputeFriends(leaving: Player?)
 		end
 	end
 	for _, p in players do
+		if p.Parent ~= Players then
+			continue -- parti pendant un appel IsFriendsWith
+		end
 		local hasFriend = false
 		for _, other in players do
 			if other ~= p and areFriends(p, other) then
@@ -130,7 +132,7 @@ local function recomputeFriends(leaving: Player?)
 				break
 			end
 		end
-		if Entitlements.get(p).friend ~= hasFriend then
+		if p.Parent == Players and Entitlements.get(p).friend ~= hasFriend then
 			Entitlements.set(p, "friend", hasFriend)
 			DataService.pushState(p) -- revenu affiché mis à jour
 		end
@@ -163,6 +165,11 @@ local function onLoaded(player: Player)
 	if lastSeen > 0 then
 		coins = math.floor(Offline.earnings(incomeOf(player, data, now), lastSeen, now))
 	end
+	local seconds = now - lastSeen
+	if coins > 0 then
+		-- Repli : joint au prochain état (envoyé par l'update ci-dessous) au cas où le Toast serait perdu.
+		DataService.setPendingWelcome(player, coins, seconds)
+	end
 	DataService.update(player, function(profile)
 		refreshQuests(player, profile)
 		if coins > 0 then
@@ -173,12 +180,8 @@ local function onLoaded(player: Player)
 	end)
 	lastDay[player] = Clock.day()
 	if coins > 0 then
-		local seconds = now - lastSeen
-		task.delay(WELCOME_DELAY, function()
-			if player.Parent == Players then
-				Remotes.Toast:FireClient(player, { kind = "welcomeBack", coins = coins, seconds = seconds })
-			end
-		end)
+		-- Le client le reçoit via ToastBus (branché en premier) ; dédoublonné avec pendingWelcome.
+		Remotes.Toast:FireClient(player, { kind = "welcomeBack", coins = coins, seconds = seconds })
 	end
 end
 
@@ -332,6 +335,14 @@ function RetentionService.start()
 		lastDay[player] = nil
 		recomputeFriends(player)
 		Entitlements.clear(player)
+		-- Oublie les paires du joueur parti.
+		local id = player.UserId
+		for key in friendCache do
+			local a, b = string.match(key, "^(-?%d+):(-?%d+)$")
+			if tonumber(a) == id or tonumber(b) == id then
+				friendCache[key] = nil
+			end
+		end
 	end)
 	if #Players:GetPlayers() > 0 then
 		task.spawn(recomputeFriends, nil)

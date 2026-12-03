@@ -39,6 +39,8 @@ DataService.changed = Instance.new("BindableEvent") -- (player) après chaque Da
 
 local store = ProfileStore.New(STORE_NAME, Data.template())
 local profiles: { [Player]: any } = {}
+-- Message « Bon retour » à joindre une seule fois au prochain état envoyé (repli du Toast welcomeBack).
+local pendingWelcome: { [Player]: { coins: number, seconds: number } } = {}
 
 local function keyFor(player: Player): string
 	return "Player_" .. player.UserId
@@ -62,7 +64,18 @@ local function snapshot(player: Player, data: Profile): { [string]: any }
 end
 
 local function sendState(player: Player, data: Profile)
-	Remotes.State:FireClient(player, snapshot(player, data))
+	local out = snapshot(player, data)
+	local welcome = pendingWelcome[player]
+	if welcome then
+		pendingWelcome[player] = nil
+		out.pendingWelcome = welcome
+	end
+	Remotes.State:FireClient(player, out)
+end
+
+-- Joint { coins, seconds } au prochain état envoyé, une seule fois.
+function DataService.setPendingWelcome(player: Player, coins: number, seconds: number)
+	pendingWelcome[player] = { coins = coins, seconds = seconds }
 end
 
 function DataService.get(player: Player): Profile?
@@ -93,6 +106,7 @@ function DataService.pushState(player: Player)
 end
 
 local function releaseProfile(player: Player)
+	pendingWelcome[player] = nil
 	local profile = profiles[player]
 	if not profile then
 		return
@@ -121,6 +135,14 @@ local function loadProfile(player: Player)
 
 	profile:AddUserId(player.UserId)
 	profile.Data = Data.reconcile(profile.Data)
+
+	-- Horodate aussi chaque sauvegarde automatique : après un plantage du serveur, le temps passé en
+	-- ligne n'est pas repayé comme revenu hors-ligne à la connexion suivante.
+	profile.OnSave:Connect(function()
+		if type(profile.Data) == "table" then
+			profile.Data.lastSeen = os.time()
+		end
+	end)
 
 	-- Horodate juste avant la dernière sauvegarde (départ, fermeture du serveur, session reprise ailleurs).
 	profile.OnLastSave:Connect(function()

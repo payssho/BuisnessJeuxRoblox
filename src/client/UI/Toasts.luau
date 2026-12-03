@@ -3,12 +3,11 @@
 -- sert aussi aux bonnes nouvelles (codes, cadeau du jour).
 -- bag_full est ignoré ici : ThrowController l'affiche déjà pendant un lancer.
 
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
-local Remotes = require(ReplicatedStorage:WaitForChild("Shared").Remotes)
 local Theme = require(script.Parent.Theme)
 local Labels = require(script.Parent.Labels)
+local ToastBus = require(script.Parent.Parent.ToastBus)
 
 local Toasts = {}
 
@@ -84,10 +83,7 @@ function Toasts.build(parent: Instance)
 	})
 	banner.Parent = parent
 
-	Remotes.Toast.OnClientEvent:Connect(function(payload: any)
-		if typeof(payload) ~= "table" or payload.kind ~= "error" then
-			return
-		end
+	ToastBus.subscribe("error", function(payload)
 		local text = Labels.Error[payload.reason]
 		if text then
 			Toasts.show(text)

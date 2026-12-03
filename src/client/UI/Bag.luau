@@ -15,6 +15,7 @@ local Theme = require(script.Parent.Theme)
 local Labels = require(script.Parent.Labels)
 local Panels = require(script.Parent.Panels)
 local Store = require(script.Parent.Store)
+local ToastBus = require(script.Parent.Parent.ToastBus)
 
 local Bag = {}
 
@@ -204,14 +205,12 @@ function Bag.build()
 	})
 	Theme.onClick(bestButton, plantBest)
 
-	Remotes.Toast.OnClientEvent:Connect(function(payload: any)
-		if typeof(payload) == "table" and payload.kind == "error" then
-			if STOP_REASONS[payload.reason] then
-				stopToken += 1
-			end
-			if awaitingState then
-				setAwaiting(false)
-			end
+	ToastBus.subscribe("error", function(payload)
+		if STOP_REASONS[payload.reason] then
+			stopToken += 1
+		end
+		if awaitingState then
+			setAwaiting(false)
 		end
 	end)
 

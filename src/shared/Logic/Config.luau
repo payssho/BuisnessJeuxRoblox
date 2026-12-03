@@ -78,6 +78,7 @@ Config.MAX_PLANTS_PER_SERVER = 300
 Config.GROUP_ID = 0
 
 -- Décalage d'horloge en secondes, appliqué UNIQUEMENT dans Studio (quotidien, quêtes, hors-ligne).
+-- ATTENTION : remettre à 0 avant de publier (ignoré en ligne, mais ne pas laisser de valeur de test).
 -- Ex. 86400 = on est « demain » ; 3 * 3600 = 3 h d'absence simulée à la connexion.
 Config.DEBUG_TIME_OFFSET = 0
 
