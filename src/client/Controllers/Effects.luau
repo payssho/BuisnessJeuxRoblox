@@ -351,7 +351,8 @@ end
 
 -- Joue toute la séquence d'un lancer réussi. Ne bloque pas (s'exécute sur RenderStepped / tweens).
 -- look : direction capturée au relâchement (pas au moment où la réponse arrive).
-function Effects.playLanded(root: BasePart, look: Vector3, distance: number, plantId: string)
+-- opts.camera = false : version légère (graine + pousse, sans prendre la caméra), pour le lancer auto.
+function Effects.playLanded(root: BasePart, look: Vector3, distance: number, plantId: string, opts: { camera: boolean? }?)
 	local plant = Config.Plants[plantId]
 	local rarity = plant and plant.rarity or "common"
 
@@ -387,12 +388,14 @@ function Effects.playLanded(root: BasePart, look: Vector3, distance: number, pla
 	local current: Vector3 = p0
 	local plantHead: BasePart? = nil
 
-	runCamera(look, function(): Vector3?
-		if plantHead and plantHead.Parent then
-			return plantHead.Position
-		end
-		return current
-	end)
+	if not (opts and opts.camera == false) then
+		runCamera(look, function(): Vector3?
+			if plantHead and plantHead.Parent then
+				return plantHead.Position
+			end
+			return current
+		end)
+	end
 
 	local start = os.clock()
 	local connection: RBXScriptConnection? = nil

@@ -1,6 +1,8 @@
 --!strict
 -- Panneau « Cadeau du jour » : 7 cartes (pièces les jours 1 à 6, graine légendaire le 7e), jour actuel en
--- évidence, bouton Récupérer. S'ouvre tout seul à la connexion quand le cadeau est disponible.
+-- évidence, bouton Récupérer. S'ouvre tout seul (une fois par session) quand le cadeau est disponible,
+-- mais jamais avant le premier lancer d'un nouveau joueur (stats.throws == 0) : il s'ouvre alors après
+-- le premier Toast « landed » (une fois la caméra revenue) ou au premier état avec throws > 0.
 -- État lu dans Store : dailyStatus = { canClaim, day } et daily = { streak, lastClaimDay }.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -23,6 +25,7 @@ local PANEL_ID = "daily"
 local CARD_SIZE = Vector2.new(118, 104)
 local CLAIM_COOLDOWN = 1
 local AUTO_OPEN_DELAY = 1.5 -- laisse la carte et le HUD apparaître avant d'ouvrir
+local AFTER_LANDED_DELAY = 3 -- laisse la caméra du premier lancer revenir (2,5 s)
 
 type Card = { frame: Frame, dayLabel: TextLabel, rewardLabel: TextLabel, stateLabel: TextLabel }
 
@@ -31,6 +34,15 @@ local cards: { Card } = {}
 local claimButton: TextButton
 local lastClaim = -math.huge
 local autoOpened = false
+local hasThrown = false -- premier « landed » reçu pendant cette session
+
+local function throwsOf(state: Store.State): number
+	local stats = state.stats
+	if typeof(stats) == "table" and type(stats.throws) == "number" then
+		return stats.throws
+	end
+	return 1 -- état sans statistiques : pas un nouveau joueur
+end
 
 -- Jour courant de la série et s'il peut être retiré. Après retrait, Daily.status renvoie « jour 1 »
 -- (prochain jour non consécutif) : le jour affiché est alors la série enregistrée.
@@ -69,9 +81,9 @@ local function render(state: Store.State)
 	claimButton.Text = if canClaim then Labels.Daily.claim else Labels.Daily.claimed
 	Theme.setEnabled(claimButton, canClaim)
 
-	if canClaim and not autoOpened then
+	if canClaim and not autoOpened and (hasThrown or throwsOf(state) > 0) then
 		autoOpened = true
-		task.delay(AUTO_OPEN_DELAY, function()
+		task.delay(if hasThrown then AFTER_LANDED_DELAY else AUTO_OPEN_DELAY, function()
 			local latest = Store.get()
 			if latest then
 				local _, stillClaimable = currentDay(latest)
@@ -182,6 +194,16 @@ function DailyUI.build()
 	end)
 
 	ToastBus.subscribe("daily", onToast)
+	ToastBus.subscribe("landed", function()
+		if hasThrown then
+			return
+		end
+		hasThrown = true
+		local state = Store.get()
+		if state then
+			render(state)
+		end
+	end)
 	Store.subscribe(render)
 end
 

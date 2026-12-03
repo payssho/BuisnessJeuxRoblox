@@ -27,7 +27,8 @@ end
 -- Lancer complet (charge déjà validée) : tire la plante, l'ajoute au sac, envoie le Toast "landed".
 -- Partagé par le remote Throw et le lancer auto (ShopService). Renvoie false + raison si refusé
 -- ("no_profile", "bag_full") ; le Toast d'erreur est laissé à l'appelant.
-function ThrowService.performThrow(player: Player, charge: number): (boolean, string?)
+-- opts.auto : lancer automatique, signalé au client (auto = true) pour qu'il ne prenne pas la caméra.
+function ThrowService.performThrow(player: Player, charge: number, opts: { auto: boolean? }?): (boolean, string?)
 	local profile = DataService.get(player)
 	if not profile then
 		return false, "no_profile"
@@ -65,7 +66,8 @@ function ThrowService.performThrow(player: Player, charge: number): (boolean, st
 	AnalyticsService.logFunnel(player, 2)
 	AnalyticsService.logFunnel(player, 3)
 
-	Remotes.Toast:FireClient(player, { kind = "landed", distance = distance, plantId = plantId })
+	local auto = opts ~= nil and opts.auto == true
+	Remotes.Toast:FireClient(player, { kind = "landed", distance = distance, plantId = plantId, auto = auto })
 	return true, nil
 end
 

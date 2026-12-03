@@ -296,7 +296,7 @@ end
 local function autoThrowTick()
 	for _, player in Players:GetPlayers() do
 		if Entitlements.get(player).autoThrow and Entitlements.flag(player, "autoOn") then
-			local ok, thrown, reason = pcall(ThrowService.performThrow, player, Config.AUTO_THROW_CHARGE)
+			local ok, thrown, reason = pcall(ThrowService.performThrow, player, Config.AUTO_THROW_CHARGE, { auto = true })
 			if not ok then
 				warn(`[ShopService] lancer auto de {player.Name} : {thrown}`)
 			elseif thrown then

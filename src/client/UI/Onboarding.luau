@@ -403,6 +403,12 @@ function Onboarding.start()
 			if typeof(stats) == "table" and stats.throws == 0 then
 				showCoach()
 			end
+		elseif coachActive then
+			-- Repli si le Toast « landed » s'est perdu : un état avec un lancer suffit.
+			local stats = state.stats
+			if typeof(stats) == "table" and type(stats.throws) == "number" and stats.throws > 0 then
+				hideCoach()
+			end
 		end
 		refreshBagGlow(state)
 	end)

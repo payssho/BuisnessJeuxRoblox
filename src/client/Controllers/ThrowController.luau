@@ -3,12 +3,15 @@
 -- qui fait l'aller-retour 0 → 1 en 1,2 s ; relâcher envoie Remotes.Throw:FireServer(charge).
 -- La réponse Toast "landed" déclenche les effets ; "error" affiche un court message.
 -- Si aucune réponse n'arrive en 3 s (le serveur ignore en silence certains envois), l'état se réinitialise.
+-- Un "landed" marqué auto (lancer automatique) joue une version légère sans caméra et ne touche jamais
+-- à l'attente d'un lancer manuel. Perte de focus de la fenêtre → la charge est annulée.
 
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Logic.Config)
@@ -152,6 +155,14 @@ local function showError(reason: string)
 end
 
 local function beginCharge(input: InputObject)
+	if state == "charging" then
+		-- Fin d'appui perdue (ou deuxième appui) : on recommence la charge plutôt que de rester bloqué.
+		activeInput = input
+		chargeStart = os.clock()
+		charge = 0
+		setGauge(0)
+		return
+	end
 	if state ~= "idle" then
 		return
 	end
@@ -232,19 +243,23 @@ local function onToast(payload: any)
 		return
 	end
 	if payload.kind == "landed" then
-		local wasWaiting = state == "waiting"
-		if wasWaiting then
+		local auto = payload.auto == true
+		if not auto and state == "waiting" then
 			state = "idle"
 		end
 		local distance = payload.distance
 		local plantId = payload.plantId
 		local root = getRoot()
 		if root and typeof(distance) == "number" and distance == distance and typeof(plantId) == "string" then
-			Effects.playLanded(root, lastLook, distance, plantId)
+			if auto then
+				Effects.playLanded(root, root.CFrame.LookVector, distance, plantId, { camera = false })
+			else
+				Effects.playLanded(root, lastLook, distance, plantId)
+			end
 		end
 	elseif payload.kind == "error" then
-		-- Les erreurs d'autres actions (achat, jardin) sont affichées par leurs propres écrans.
-		if state == "waiting" then
+		-- Les erreurs d'autres actions (achat, jardin, lancer auto) sont affichées par leurs propres écrans.
+		if state == "waiting" and payload.reason ~= "bag_full_auto" then
 			state = "idle"
 			if typeof(payload.reason) == "string" then
 				showError(payload.reason)
@@ -299,6 +314,8 @@ function ThrowController.start()
 	ToastBus.subscribe("error", onToast)
 
 	player.CharacterRemoving:Connect(cancelCharge)
+	-- Alt-Tab pendant l'appui : la fin d'appui n'arrivera jamais.
+	UserInputService.WindowFocusReleased:Connect(cancelCharge)
 end
 
 return ThrowController

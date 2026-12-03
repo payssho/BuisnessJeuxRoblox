@@ -111,7 +111,9 @@ end
 local function render(state: Store.State)
 	coinsLabel.Text = Format.number(state.coins)
 	incomeLabel.Text = `+{Format.number(state.incomePerSecond)}/s`
-	rangeLabel.Text = `Portée {Format.number(Throw.strengthAt(state.strengthLevel))} m`
+	-- Même règle que ThrowService : le pass x2 Force double la portée.
+	local rangeMult = if state.passes.strength2x == true then 2 else 1
+	rangeLabel.Text = `Portée {Format.number(Throw.strengthAt(state.strengthLevel) * rangeMult)} m`
 	bagButton.Text = `Sac {#state.bag}`
 	local status = state.dailyStatus
 	dailyReady = typeof(status) == "table" and status.canClaim == true

@@ -73,10 +73,12 @@ local function render(state: Store.State)
 	local level = state.strengthLevel
 	local cost = Economy.strengthCost(level)
 	strengthCard.title.Text = `Force · niveau {level}`
-	strengthCard.line1.Text = `Portée max : {Format.number(Throw.strengthAt(level))} m · record {Format.number(
+	-- Même règle que ThrowService : le pass x2 Force double la portée.
+	local rangeMult = if state.passes.strength2x == true then 2 else 1
+	strengthCard.line1.Text = `Portée max : {Format.number(Throw.strengthAt(level) * rangeMult)} m · record {Format.number(
 		state.maxDistance
 	)} m`
-	strengthCard.line2.Text = `Niveau suivant : {Format.number(Throw.strengthAt(level + 1))} m`
+	strengthCard.line2.Text = `Niveau suivant : {Format.number(Throw.strengthAt(level + 1) * rangeMult)} m`
 	strengthCard.button.Text = `Améliorer · {Format.number(cost)} pièces`
 	Theme.setEnabled(strengthCard.button, state.coins >= cost)
 

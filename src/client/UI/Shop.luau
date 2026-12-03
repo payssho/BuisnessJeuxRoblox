@@ -8,6 +8,7 @@
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Logic.Config)
@@ -138,6 +139,17 @@ local function buildCard(key: string, tab: string, order: number): Card
 	return { frame = frame, title = title, effect = effect, price = price, button = button, tab = tab }
 end
 
+-- Pousse instantanée : utile seulement si une plante du jardin n'est pas encore mûre.
+local function anyGrowing(state: Store.State): boolean
+	local now = Workspace:GetServerTimeNow()
+	for _, plant in state.garden do
+		if plant.readyAt > now then
+			return true
+		end
+	end
+	return false
+end
+
 local function renderCard(key: string, card: Card, state: Store.State)
 	local id = idOf(key)
 	local owned = isPass(key) and state.passes[key] == true
@@ -160,6 +172,9 @@ local function renderCard(key: string, card: Card, state: Store.State)
 		Theme.setEnabled(card.button, false)
 	elseif id == 0 then
 		card.button.Text = L.soon
+		Theme.setEnabled(card.button, false)
+	elseif key == "instantGrow" and not anyGrowing(state) then
+		card.button.Text = Labels.Garden.nothingGrowing
 		Theme.setEnabled(card.button, false)
 	else
 		card.button.Text = L.buy
