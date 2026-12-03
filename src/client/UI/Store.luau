@@ -72,6 +72,12 @@ function Store.start()
 		if type(payload.slotBonus) ~= "number" then
 			payload.slotBonus = 0
 		end
+		if type(payload.wheelSpins) ~= "number" then
+			payload.wheelSpins = 0
+		end
+		if type(payload.paidRandomRestricted) ~= "boolean" then
+			payload.paidRandomRestricted = true -- prudence : le serveur l'envoie toujours
+		end
 		if typeof(payload.passes) ~= "table" then
 			payload.passes = {}
 		end

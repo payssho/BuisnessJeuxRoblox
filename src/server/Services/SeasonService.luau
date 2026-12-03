@@ -13,11 +13,10 @@ local Config = require(Shared.Logic.Config)
 local Data = require(Shared.Logic.Data)
 local Economy = require(Shared.Logic.Economy)
 local Season = require(Shared.Logic.Season)
-local Throw = require(Shared.Logic.Throw)
-local Validate = require(Shared.Logic.Validate)
 local Remotes = require(Shared.Remotes)
 local DataService = require(script.Parent.DataService)
 local Entitlements = require(script.Parent.Entitlements)
+local RewardGrant = require(script.Parent.RewardGrant)
 local Clock = require(script.Parent.Clock)
 local AnalyticsService = require(script.Parent.AnalyticsService)
 
@@ -63,33 +62,11 @@ function SeasonService.skip(data: Profile, income: number): Summary
 	return summary
 end
 
--- Pièces d'une récompense « coins » : au moins floor, sinon revenu/s × secondes.
-local function coinsFor(reward: Season.Reward, income: number): number
-	return math.floor(Economy.packCoins(reward.floor or 0, reward.seconds or 0, income))
-end
-
 -- Applique la récompense au profil et décrit ce qui a été donné (toast).
 local function apply(data: Profile, reward: Season.Reward, income: number, now: number): Summary
-	if reward.kind == "coins" then
-		local coins = coinsFor(reward, income)
-		data.coins += coins
-		return { coins = coins }
-	elseif reward.kind == "seed" then
-		local plantId = Throw.biomeAt(data.maxDistance) .. "_" .. (reward.rarity or "rare")
-		if #data.bag >= Validate.BAG_MAX then
-			-- Sac plein : la valeur de vente de la graine en pièces, signalé dans le toast.
-			local coins = Economy.sellValue(plantId)
-			data.coins += coins
-			return { coins = coins, bagFull = true, plantId = plantId }
-		end
-		table.insert(data.bag, plantId)
-		return { plantId = plantId }
-	elseif reward.kind == "luck" then
-		data.luckBoostUntil = math.max(now, data.luckBoostUntil) + (reward.seconds or Config.Season.LUCK_SECONDS)
-		return { luckSeconds = reward.seconds or Config.Season.LUCK_SECONDS }
-	elseif reward.kind == "golden" then
-		data.nextGolden = true
-		return { golden = true }
+	local given = RewardGrant.apply(data, reward, income, now)
+	if given then
+		return given
 	end
 	-- "title" : rien à créditer, le titre s'affiche sur la parcelle (Season.hasTitle).
 	return { title = Config.Season.TITLE }

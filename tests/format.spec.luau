@@ -60,4 +60,11 @@ return {
 		expect(Format.duration(-3)):toBe("0 s")
 		expect(Format.duration(0 / 0)):toBe("0 s")
 	end,
+	["percent : entier sans décimale, virgule française sinon"] = function()
+		expect(Format.percent(24)):toBe("24 %")
+		expect(Format.percent(100)):toBe("100 %")
+		expect(Format.percent(5.714)):toBe("5,7 %")
+		expect(Format.percent(1.43)):toBe("1,4 %")
+		expect(Format.percent(0)):toBe("0 %")
+	end,
 }

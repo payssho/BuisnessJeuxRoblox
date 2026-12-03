@@ -116,6 +116,18 @@ return {
 		s.coinsBoostUntil = NOW - 1 -- boost expiré
 		expect(compute(s, NOW - 10).shop):toBe(true)
 	end,
+	["wheel : flèche seulement si au moins un tour est disponible"] = function()
+		local s = base()
+		expect(compute(s).wheel):toBe(false)
+		s.wheelSpins = 0
+		expect(compute(s).wheel):toBe(false)
+		s.wheelSpins = 1
+		expect(compute(s).wheel):toBe(true)
+		s.wheelSpins = 3
+		expect(compute(s).wheel):toBe(true)
+		s.wheelSpins = "x"
+		expect(compute(s).wheel):toBe(false)
+	end,
 	["état incomplet : pas d'erreur"] = function()
 		local out = Nudges.compute({}, { now = NOW })
 		for _, key in Nudges.keys() do

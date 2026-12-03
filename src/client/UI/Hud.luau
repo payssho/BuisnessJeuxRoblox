@@ -1,6 +1,6 @@
 --!strict
 -- HUD en haut à gauche : pièces, revenu/s, portée max, météo ; boutons Sac / Jardin / Améliorer,
--- puis Quêtes / Cadeau / Boutique, puis Pass (Pass Saison, pleine largeur ; Cadeau en doré quand le cadeau du jour est disponible, Boutique
+-- puis Quêtes / Cadeau / Boutique, puis Pass / Roue (Pass Saison et roue de la chance, demi-largeur ; Cadeau en doré quand le cadeau du jour est disponible, Boutique
 -- toujours dorée). Badge « VIP » sur le cadre des stats si le pass est possédé ; bouton « Auto : ON/OFF »
 -- sous le menu, visible seulement avec le pass Lancer auto (état gardé par le serveur).
 -- Quand les pièces augmentent, un « +N » s'envole à côté du compteur ; les vrais gains font voler des pièces
@@ -37,6 +37,7 @@ local bagButton: TextButton
 local dailyButton: TextButton
 local shopButton: TextButton
 local seasonButton: TextButton
+local wheelButton: TextButton
 local autoButton: TextButton
 local vipBadge: Frame
 local dailyReady = false
@@ -110,6 +111,7 @@ local function refreshMenuColors()
 			elseif button == dailyButton and dailyReady then Theme.Colors.coin
 			elseif button == shopButton then Theme.Colors.coin
 			elseif button == seasonButton then Theme.Colors.secondary
+			elseif button == wheelButton then Theme.Rarity.epic
 			else Theme.Colors.panelLight
 	end
 end
@@ -246,12 +248,14 @@ function Hud.build(parent: Instance)
 		menuButton(menu2, 1, Labels.Menu.quests, "quests"),
 		menuButton(menu2, 2, Labels.Menu.daily, "daily"),
 		menuButton(menu2, 3, Labels.Menu.shop, "shop"),
-		menuButton(menu3, 1, Labels.Menu.season, "season", 1),
+		menuButton(menu3, 1, Labels.Menu.season, "season", 2),
+		menuButton(menu3, 2, Labels.Menu.wheel, "wheel", 2),
 	}
 	bagButton = menuButtons[1]
 	dailyButton = menuButtons[5]
 	shopButton = menuButtons[6]
 	seasonButton = menuButtons[7]
+	wheelButton = menuButtons[8]
 	-- Flèches rouges (clés de Nudges.compute).
 	Nudge.attach(menuButtons[1], "bag")
 	Nudge.attach(menuButtons[3], "upgrades")
@@ -259,8 +263,10 @@ function Hud.build(parent: Instance)
 	Nudge.attach(menuButtons[5], "daily")
 	Nudge.attach(menuButtons[6], "shop")
 	Nudge.attach(menuButtons[7], "season")
+	Nudge.attach(wheelButton, "wheel")
 	shopButton.BackgroundColor3 = Theme.Colors.coin
 	seasonButton.BackgroundColor3 = Theme.Colors.secondary
+	wheelButton.BackgroundColor3 = Theme.Rarity.epic
 
 	-- Lancer auto (pass) : bascule côté serveur, l'état revient dans le prochain instantané.
 	autoButton = Theme.button({

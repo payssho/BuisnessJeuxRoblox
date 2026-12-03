@@ -90,6 +90,11 @@ local function shop(state: State, ctx: Context): boolean
 	return num(state.luckBoostUntil, 0) <= ctx.now and num(state.coinsBoostUntil, 0) <= ctx.now
 end
 
+-- Roue : au moins un tour (gratuit du jour ou en réserve). state.wheelSpins vient du serveur (Logic/Wheel.spinsAvailable).
+local function wheel(state: State): boolean
+	return num(state.wheelSpins, 0) > 0
+end
+
 local RULES: { [string]: Rule } = {
 	upgrades = upgrades,
 	daily = daily,
@@ -97,6 +102,7 @@ local RULES: { [string]: Rule } = {
 	season = season,
 	bag = bag,
 	shop = shop,
+	wheel = wheel,
 }
 
 function Nudges.keys(): { string }

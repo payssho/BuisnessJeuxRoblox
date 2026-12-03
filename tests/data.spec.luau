@@ -114,4 +114,25 @@ return {
 		expect(p.nextGolden):toBe(true)
 		expect(p.coinsBoostUntil):toBe(99)
 	end,
+	["profil ancien sans wheel : roue vierge ajoutée ; wheel sauvegardée conservée"] = function()
+		local p = Data.reconcile({ coins = 10 } :: any)
+		expect(p.wheel.lastFreeDay):toBe(-1)
+		expect(p.wheel.bonusSpins):toBe(0)
+		expect(next(p.wheel.biomesSeen)):toBe(nil)
+		local saved: any = { wheel = { lastFreeDay = 20000, bonusSpins = 2, biomesSeen = { verger = true } } }
+		local q = Data.reconcile(saved)
+		expect(q.wheel.lastFreeDay):toBe(20000)
+		expect(q.wheel.bonusSpins):toBe(2)
+		expect(q.wheel.biomesSeen.verger):toBe(true)
+		-- wheel partielle : champs manquants complétés
+		local r = Data.reconcile({ wheel = { bonusSpins = 1 } } :: any)
+		expect(r.wheel.lastFreeDay):toBe(-1)
+		expect(r.wheel.bonusSpins):toBe(1)
+		expect(type(r.wheel.biomesSeen)):toBe("table")
+	end,
+	["templates : wheel non partagée entre deux profils"] = function()
+		local a, b = Data.template(), Data.template()
+		a.wheel.biomesSeen.verger = true
+		expect(b.wheel.biomesSeen.verger):toBe(nil)
+	end,
 }

@@ -5,6 +5,7 @@
 -- posés par RetentionService. Tous via Entitlements.set.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared").Logic.Config)
 local Economy = require(ReplicatedStorage:WaitForChild("Shared").Logic.Economy)
@@ -85,6 +86,21 @@ function Entitlements.set(player: Player, key: string, value: boolean)
 		byPlayer[player] = flags
 	end
 	flags[key] = value
+end
+
+-- Objets aléatoires payants restreints pour ce joueur (PolicyService, voir ShopService) ?
+-- Tant que la politique n'est pas connue : restreint hors Studio (prudence), libre dans Studio.
+function Entitlements.paidRandomRestricted(player: Player): boolean
+	local flags = byPlayer[player]
+	if flags ~= nil and flags.policyKnown == true then
+		return flags.paidRandomRestricted == true
+	end
+	return not RunService:IsStudio()
+end
+
+function Entitlements.setPaidRandomRestricted(player: Player, restricted: boolean)
+	Entitlements.set(player, "policyKnown", true)
+	Entitlements.set(player, "paidRandomRestricted", restricted)
 end
 
 -- Oublie le joueur (départ).

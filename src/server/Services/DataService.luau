@@ -10,6 +10,7 @@ local Data = require(Shared.Logic.Data)
 local Economy = require(Shared.Logic.Economy)
 local Daily = require(Shared.Logic.Daily)
 local Season = require(Shared.Logic.Season)
+local Wheel = require(Shared.Logic.Wheel)
 local Config = require(Shared.Logic.Config)
 local Remotes = require(Shared.Remotes)
 local ProfileStore = require(script.Parent.Parent.Vendor.ProfileStore)
@@ -68,6 +69,12 @@ local function snapshot(player: Player, data: Profile): { [string]: any }
 	out.season = Season.reconcile(table.clone(data.season), Clock.now())
 	out.coinsBoostUntil = data.coinsBoostUntil
 	out.nextGolden = data.nextGolden
+	-- Roue : tours en réserve, et tours utilisables maintenant (gratuit du jour compris) pour la flèche rouge.
+	out.wheel = data.wheel
+	out.wheelSpins = Wheel.spinsAvailable(data.wheel, Clock.day())
+	out.wheelFree = Wheel.freeAvailable(data.wheel, Clock.day())
+	-- Roue payante, graines mystère : masquées côté client si la politique du joueur les restreint.
+	out.paidRandomRestricted = Entitlements.paidRandomRestricted(player)
 	out.serverTime = os.time()
 	out.starterOffer = data.starterPackBought ~= true
 		and (data.firstJoin == 0 or Clock.now() - data.firstJoin < Config.STARTER_OFFER_DAYS * 86400)

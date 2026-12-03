@@ -36,6 +36,8 @@ Labels.Error = {
 	season_no_premium = "Piste premium verrouillée",
 	season_bad_tier = "Palier invalide",
 	season_bad_track = "Piste invalide",
+	wheel_no_spin = "Pas de tour de roue disponible",
+	paid_random_restricted = "Achat indisponible pour ton compte",
 } :: { [string]: string }
 
 -- Vente (sac) et retrait (jardin).
@@ -69,6 +71,7 @@ Labels.Menu = {
 	daily = "Cadeau",
 	shop = "Boutique",
 	season = "Pass",
+	wheel = "Roue",
 }
 
 -- Boutique : nom et effet de chaque pass / produit (clés de Config.Monetization).
@@ -103,6 +106,7 @@ Labels.Shop = {
 		boost3x = { name = "Pièces x3 · 10 min", effect = "Revenu x3 pendant 10 min, cumulable avec le x2" },
 		mysteryTriple = { name = "3 graines mystère", effect = "Trois graines de ta zone, tirées avec une chance x2" },
 		seasonSkip = { name = "Saut de saison", effect = "+5 paliers de Pass Saison tout de suite" },
+		wheelSpin = { name = "Tour de roue", effect = "Un tour de la roue de la chance en plus" },
 		coins25 = { name = "Bourse de pièces", effect = "Au moins 5 min de revenu" },
 		coins99 = { name = "Sac de pièces", effect = "Au moins 25 min de revenu" },
 		coins299 = { name = "Coffre de pièces", effect = "Au moins 1 h 30 de revenu" },
@@ -123,6 +127,8 @@ Labels.Shop = {
 	gotSkipCoins = " · +%s pièces pour les paliers manquants",
 	boost3xActive = "Pièces x3 active : encore %s",
 	seasonMax = "Palier max",
+	odds = "Probabilités : %s",
+	oddsMystery = "Probabilités (chance x2 de base) : %s",
 }
 
 -- Pass Saison.
@@ -154,6 +160,39 @@ Labels.Season = {
 	gotLuck = "Chance x2 pendant %s",
 	gotGolden = "Ta prochaine plante sera Dorée !",
 	gotTitle = "Titre « %s » affiché sur ta parcelle",
+}
+
+-- Roue de la chance. segments : nom court (sur la roue) et description (liste des probabilités).
+Labels.Wheel = {
+	title = "Roue de la chance",
+	hint = "1 tour gratuit par jour, et 1 de plus à chaque nouveau biome atteint !",
+	spinFree = "Tourner (gratuit)",
+	spinN = "Tourner (%d)",
+	buy = "Tour en plus (%s R$)",
+	soon = "Tour en plus : bientôt",
+	tomorrow = "Reviens demain pour un tour gratuit",
+	unavailable = "Achat indisponible",
+	spinning = "La roue tourne…",
+	spinsLine = "Tours disponibles : %d",
+	oddsTitle = "Probabilités",
+	newBiome = "Nouveau biome : %s ! Un tour de roue offert",
+	won = "Gagné : %s",
+	gotCoins = "+%s pièces",
+	gotSeed = "%s ajoutée au sac",
+	gotSeedCoins = "Sac plein : +%s pièces à la place de la graine",
+	gotLuck = "Chance x2 pendant %s",
+	gotBoost3x = "Pièces x3 pendant %s",
+	gotGolden = "Ta prochaine plante sera Dorée !",
+	segments = {
+		coins_small = { name = "Pièces", desc = "Pièces (2 min de revenu)" },
+		luck = { name = "Chance x2", desc = "Chance x2 · 15 min" },
+		coins_big = { name = "Gros lot", desc = "Pièces (10 min de revenu)" },
+		boost3x = { name = "Pièces x3", desc = "Pièces x3 · 10 min" },
+		seed_epic = { name = "Épique", desc = "Graine Épique" },
+		golden = { name = "Dorée", desc = "Prochaine plante Dorée" },
+		seed_legendary = { name = "Légendaire", desc = "Graine Légendaire" },
+		seed_mythic = { name = "Mythique", desc = "Graine Mythique" },
+	} :: { [string]: { name: string, desc: string } },
 }
 
 Labels.Daily = {

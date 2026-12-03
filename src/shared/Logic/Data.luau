@@ -25,6 +25,7 @@ export type Profile = {
 	season: { id: number, xp: number, free: { [string]: boolean }, premium: { [string]: boolean } },
 	nextGolden: boolean, -- la prochaine plante plantée sera Dorée (récompense du pass / roue)
 	coinsBoostUntil: number, -- fin du boost « pièces x3 » (unix)
+	wheel: { lastFreeDay: number, bonusSpins: number, biomesSeen: { [string]: boolean } }, -- Logic/Wheel
 }
 
 local Data = {}
@@ -52,6 +53,7 @@ function Data.template(): Profile
 		season = { id = 0, xp = 0, free = {}, premium = {} }, -- Logic/Season.reconcile le remet à zéro à chaque nouvelle saison
 		nextGolden = false,
 		coinsBoostUntil = 0,
+		wheel = { lastFreeDay = -1, bonusSpins = 0, biomesSeen = {} }, -- jour du dernier tour gratuit, tours en réserve, biomes déjà fêtés
 	}
 end
 

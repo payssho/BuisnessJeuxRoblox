@@ -119,6 +119,7 @@ Config.Monetization = {
 		boost3x = 0,
 		mysteryTriple = 0,
 		seasonSkip = 0,
+		wheelSpin = 0,
 	},
 	Prices = {
 		coins2x = 99,
@@ -140,6 +141,7 @@ Config.Monetization = {
 		boost3x = 49,
 		mysteryTriple = 79,
 		seasonSkip = 99,
+		wheelSpin = 25,
 	},
 	-- Packs de pièces : max(floor, revenu/s × seconds).
 	CoinPacks = {
@@ -211,5 +213,24 @@ do
 	Config.Season.Free = free
 	Config.Season.Premium = premium
 end
+
+-- Roue de la chance : 8 cases (l'ordre = l'ordre autour de la roue, à partir du haut, dans le sens horaire).
+-- Un tour gratuit par jour (jour UTC) + un tour à chaque nouveau biome atteint ; tours en plus : produit wheelSpin.
+-- Récompenses (kind) : coins { seconds, floor } = max(floor, revenu/s x seconds) ; seed { rarity } = graine du meilleur
+-- biome atteint (sac plein : sa valeur de vente en pièces) ; luck { seconds } = chance x2 ; boost3x { seconds } = pièces x3 ;
+-- golden = prochaine plante plantée Dorée. Les poids font 100 : weight = pourcentage.
+Config.Wheel = {
+	COOLDOWN = 4, -- secondes entre deux tours (durée de l'animation côté client)
+	SEGMENTS = {
+		{ id = "coins_small", kind = "coins", weight = 24, seconds = 120, floor = 150 },
+		{ id = "golden", kind = "golden", weight = 12 },
+		{ id = "luck", kind = "luck", weight = 13, seconds = 900 },
+		{ id = "seed_legendary", kind = "seed", weight = 6, rarity = "legendary" },
+		{ id = "coins_big", kind = "coins", weight = 14, seconds = 600, floor = 800 },
+		{ id = "seed_epic", kind = "seed", weight = 17, rarity = "epic" },
+		{ id = "boost3x", kind = "boost3x", weight = 12, seconds = 600 },
+		{ id = "seed_mythic", kind = "seed", weight = 2, rarity = "mythic" },
+	},
+} :: { [string]: any }
 
 return Config

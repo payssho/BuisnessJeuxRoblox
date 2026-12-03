@@ -8,6 +8,7 @@
 
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
+local PolicyService = game:GetService("PolicyService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -32,6 +33,8 @@ type Summary = { [string]: any }
 
 local M = Config.Monetization
 local OWNERSHIP_RETRY_DELAY = 2
+-- Objets aléatoires payants : affichent leurs probabilités et sont refusés si PolicyService les restreint pour le joueur.
+local PAID_RANDOM = { wheelSpin = true, mysterySeed = true, mysteryTriple = true }
 local TOGGLE_COOLDOWN = 0.3
 
 local ShopService = {}
@@ -174,6 +177,12 @@ function GRANTS.boost3x(_player, data, now)
 	return { coinsBoostSeconds = data.coinsBoostUntil - now }
 end
 
+-- Un tour de roue en plus (réserve de tours, voir WheelService).
+function GRANTS.wheelSpin(_player, data, _now)
+	data.wheel.bonusSpins += 1
+	return { spins = data.wheel.bonusSpins }
+end
+
 -- +5 paliers de saison.
 function GRANTS.seasonSkip(player, data, now)
 	return SeasonService.skip(data, incomeOf(player, data, now))
@@ -209,6 +218,11 @@ local function processReceipt(receiptInfo: { [string]: any }): Enum.ProductPurch
 	if key == nil or grant == nil then
 		warn(`[ShopService] produit inconnu {receiptInfo.ProductId} pour {player.Name} ({player.UserId}) : reçu laissé en attente`)
 		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+
+	if PAID_RANDOM[key] and Entitlements.paidRandomRestricted(player) then
+		-- Un achat Robux déjà payé ne se perd jamais : accordé normalement, mais signalé (le client ne propose plus ces achats).
+		warn(`[ShopService] {key} acheté par {player.Name} ({player.UserId}) alors que les objets aléatoires payants sont restreints : accordé quand même`)
 	end
 
 	local summary: Summary? = nil
@@ -332,6 +346,10 @@ local function onStudioBuy(player: Player, key: any)
 	if grant == nil then
 		return
 	end
+	if PAID_RANDOM[key] and Entitlements.paidRandomRestricted(player) then
+		Remotes.Toast:FireClient(player, { kind = "error", reason = "paid_random_restricted" })
+		return
+	end
 	local summary: Summary? = nil
 	local applied = DataService.update(player, function(data)
 		summary = grant(player, data, os.time())
@@ -383,6 +401,31 @@ local function autoThrowTick()
 	end
 end
 
+-- Politique du joueur (PolicyService) ------------------------------------------------------------------
+-- ArePaidRandomItemsRestricted vrai = ni vente ni invite pour wheelSpin / mysterySeed / mysteryTriple.
+-- Appel en échec : restreint en ligne (prudence), libre dans Studio (où le service peut manquer).
+
+local function loadPolicy(player: Player)
+	local restricted = not RunService:IsStudio()
+	for attempt = 1, 2 do
+		local ok, result = pcall(PolicyService.GetPolicyInfoForPlayerAsync, PolicyService, player)
+		if ok and type(result) == "table" then
+			restricted = (result :: any).ArePaidRandomItemsRestricted == true
+			break
+		end
+		if attempt == 1 then
+			task.wait(OWNERSHIP_RETRY_DELAY)
+		else
+			warn(`[ShopService] GetPolicyInfoForPlayerAsync pour {player.Name} ({player.UserId}) : {result} (restreint = {restricted})`)
+		end
+	end
+	if player.Parent ~= Players then
+		return
+	end
+	Entitlements.setPaidRandomRestricted(player, restricted)
+	DataService.pushState(player)
+end
+
 local started = false
 
 function ShopService.start()
@@ -398,6 +441,7 @@ function ShopService.start()
 
 	DataService.onLoaded.Event:Connect(function(player: Player)
 		task.spawn(checkPasses, player)
+		task.spawn(loadPolicy, player)
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		lastToggle[player] = nil

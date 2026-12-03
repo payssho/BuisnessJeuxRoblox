@@ -47,6 +47,20 @@ function Throw.rollRarity(luck: number, rng: () -> number): string
 	return Config.Rarities[#Config.Rarities].id
 end
 
+-- Probabilités affichées (en %) d'un tirage de rareté pour une chance donnée : mêmes poids que rollRarity.
+function Throw.rarityOdds(luck: number): { { id: string, percent: number } }
+	local total = 0
+	for i, rarity in Config.Rarities do
+		total += if i > 1 then rarity.weight * luck else rarity.weight
+	end
+	local out = {}
+	for i, rarity in Config.Rarities do
+		local w = if i > 1 then rarity.weight * luck else rarity.weight
+		table.insert(out, { id = rarity.id, percent = w / total * 100 })
+	end
+	return out
+end
+
 function Throw.rollPlant(distance: number, luck: number, rng: () -> number): string
 	return Throw.biomeAt(distance) .. "_" .. Throw.rollRarity(luck, rng)
 end
