@@ -1,7 +1,7 @@
 --!strict
 -- Animation des plantes (client uniquement) : balancement doux autour du pivot (±4°), tête qui « respire »
--- (±4 % d'échelle) et orbes qui tournent. Les plantes de parcelle sont construites par le serveur : le client
--- les déplace localement avec PivotTo / ScaleTo, ce qui ne se réplique jamais. Seules les plantes à moins de
+-- (±4 % de la taille de la tête, sans ScaleTo) et orbes qui tournent. Les plantes de parcelle sont construites par le serveur : le client
+-- les déplace localement avec PivotTo, ce qui ne se réplique jamais. Seules les plantes à moins de
 -- 120 studs de la caméra sont animées, à 30 Hz au plus. Les plantes hors de portée reprennent leur pose de base.
 -- La pousse des Effects n'a pas le tag LGPlant (Effects le retire) : elle n'est donc jamais animée ici.
 
@@ -28,7 +28,7 @@ type Entry = {
 	model: Model,
 	head: BasePart,
 	base: CFrame, -- pivot d'origine, posé par le serveur
-	baseScale: number,
+	headSize: Vector3, -- taille d'origine de la tête (la respiration ne touche que la tête)
 	phase: number, -- décale chaque plante pour qu'elles ne bougent pas toutes en même temps
 	orbs: { Orb },
 	moved: boolean,
@@ -71,7 +71,7 @@ local function register(model: Instance)
 			model = model,
 			head = head,
 			base = model:GetPivot(),
-			baseScale = model:GetScale(),
+			headSize = head.Size,
 			phase = math.random() * math.pi * 2,
 			orbs = collectOrbs(model),
 			moved = false,
@@ -87,7 +87,7 @@ end
 
 local function restore(entry: Entry)
 	entry.model:PivotTo(entry.base)
-	entry.model:ScaleTo(entry.baseScale)
+	entry.head.Size = entry.headSize
 	entry.moved = false
 end
 
@@ -99,7 +99,7 @@ local function animate(entry: Entry, t: number)
 	local breath = 1 + math.sin(t * 2 + p) * BREATH
 
 	model:PivotTo(entry.base * CFrame.Angles(swayX, 0, swayZ))
-	model:ScaleTo(entry.baseScale * breath)
+	entry.head.Size = entry.headSize * breath
 	entry.moved = true
 
 	-- Orbes : orbite autour de la tête (déjà bougée par le balancement), rayon suivant la respiration.

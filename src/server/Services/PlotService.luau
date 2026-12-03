@@ -107,7 +107,11 @@ local function buildPlant(parent: Instance, pad: BasePart, slot: number, plant: 
 	billboard.Name = "NameTag"
 	billboard.Adornee = head
 	billboard.Size = UDim2.fromOffset(150, 38)
-	billboard.StudsOffset = Vector3.new(0, 2.2, 0)
+	-- La plaque se pose au-dessus du sommet de la plante (grande ou petite), pas au centre de la tête.
+	local headHeight = model:GetAttribute("HeadHeight")
+	local topHeight = model:GetAttribute("TopHeight")
+	local lift = if type(headHeight) == "number" and type(topHeight) == "number" then topHeight - headHeight else 0.6
+	billboard.StudsOffset = Vector3.new(0, lift + 1, 0)
 	billboard.MaxDistance = 45
 	billboard.LightInfluence = 0
 	local label = Instance.new("TextLabel")

@@ -47,6 +47,31 @@ local function rgb(c: { number }): Color3
 	return Color3.fromRGB(c[1], c[2], c[3])
 end
 
+-- Mutation visible partout : corps, tête et tiges prennent la couleur et le matériau de la mutation
+-- (tiges un peu plus sombres). Pétales, givre, halo, orbes et rocher gardent leur propre style.
+local function mutate(ctx: Ctx, name: string, color: Color3, material: Enum.Material): (Color3, Enum.Material)
+	local look = ctx.look
+	if not look.mutated or name == "Rock" or name == "Frost" or name == "Halo" then
+		return color, material
+	end
+	if string.sub(name, 1, 3) == "Orb" or string.sub(name, 1, 5) == "Petal" then
+		return color, material
+	end
+	local tinted = look.material == "Foil" or look.material == "Ice"
+	local base: Color3
+	if look.rainbow then
+		base = Color3.fromHSV((ctx.count * 0.17) % 1, 0.55, 1)
+	elseif tinted then
+		base = rgb(look.primary)
+	else
+		return color, material
+	end
+	if name == "Stem" or name == "Arm" or name == "Reed" or name == "Leaf" then
+		base = base:Lerp(Color3.new(0, 0, 0), 0.25)
+	end
+	return base, if tinted then ctx.material else material
+end
+
 local function addPart(
 	ctx: Ctx,
 	name: string,
@@ -58,6 +83,7 @@ local function addPart(
 	transparency: number?
 ): Part
 	ctx.count += 1
+	color, material = mutate(ctx, name, color, material)
 	local part = Instance.new("Part")
 	part.Name = name
 	part.Shape = shape
@@ -366,6 +392,7 @@ function PlantModels.build(plantId: string, mutations: { string }, opts: Options
 	head.PivotOffset = head.CFrame:Inverse()
 	model.PrimaryPart = head
 	model:SetAttribute("HeadHeight", result.headY * k)
+	model:SetAttribute("TopHeight", result.topY * k)
 	CollectionService:AddTag(model, PlantModels.TAG)
 	return model
 end

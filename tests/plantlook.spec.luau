@@ -80,6 +80,14 @@ return {
 		expect(giant):toBeCloseTo(base * 1.6)
 	end,
 
+	["mutated : vrai pour Dorée, Givrée, Arc-en-ciel, faux sinon"] = function()
+		expect(PlantLook.describe("desert_common", {}).mutated):toBe(false)
+		expect(PlantLook.describe("desert_common", { "giant" }).mutated):toBe(false)
+		for _, m in { "golden", "frozen", "rainbow" } do
+			expect(PlantLook.describe("desert_common", { m }).mutated):toBe(true)
+		end
+	end,
+
 	["id inconnu : prairie commune, sans erreur"] = function()
 		local look = PlantLook.describe("nimportequoi", { "inconnue" })
 		local ref = PlantLook.describe("prairie_common", {})

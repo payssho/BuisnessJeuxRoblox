@@ -19,6 +19,7 @@ export type Look = {
 	material: string, -- "SmoothPlastic" | "Neon" | "Foil" | "Ice" | "Glass"
 	rainbow: boolean,
 	frosted: boolean,
+	mutated: boolean, -- Dorée, Givrée ou Arc-en-ciel : toute la silhouette est recolorée
 }
 
 local PlantLook = {}
@@ -87,6 +88,7 @@ function PlantLook.describe(plantId: string, mutations: { string }): Look
 		material = MATERIALS[rarity],
 		rainbow = false,
 		frosted = false,
+		mutated = false,
 	}
 
 	local has: { [string]: boolean } = {}
@@ -97,6 +99,7 @@ function PlantLook.describe(plantId: string, mutations: { string }): Look
 	if has.golden then
 		look.primary = copy(GOLD)
 		look.material = "Foil"
+		look.mutated = true
 		look.glow = true
 	end
 	if has.frozen then
@@ -104,9 +107,11 @@ function PlantLook.describe(plantId: string, mutations: { string }): Look
 		look.secondary = copy(FROST_SECONDARY)
 		look.material = "Ice"
 		look.frosted = true
+		look.mutated = true
 	end
 	if has.rainbow then
 		look.rainbow = true
+		look.mutated = true
 		look.glow = true
 	end
 	if has.giant then
