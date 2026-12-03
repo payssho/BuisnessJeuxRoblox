@@ -10,6 +10,7 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Logic.Config)
 local World = require(Shared.Logic.World)
+local PlantModels = require(Shared.Visuals.PlantModels)
 local Validate = require(Shared.Logic.Validate)
 local DataService = require(script.Parent.DataService)
 local Entitlements = require(script.Parent.Entitlements)
@@ -18,7 +19,6 @@ local WorldBuilder = require(script.Parent.Parent.World.WorldBuilder)
 local RENDER_DEBOUNCE = 0.5
 local PAD_OPEN = Color3.fromRGB(85, 58, 38)
 local PAD_LOCKED = Color3.fromRGB(60, 50, 45)
-local STEM_COLOR = Color3.fromRGB(80, 150, 60)
 
 local PlotService = {}
 
@@ -69,23 +69,6 @@ local function setPads(plot: Model, unlocked: number)
 	end
 end
 
-local function decorPart(parent: Instance, name: string, shape: Enum.PartType, size: Vector3, cframe: CFrame): Part
-	local part = Instance.new("Part")
-	part.Name = name
-	part.Shape = shape
-	part.Size = size
-	part.CFrame = cframe
-	part.Anchored = true
-	part.CanCollide = false
-	part.CanQuery = false
-	part.CanTouch = false
-	part.CastShadow = false
-	part.TopSurface = Enum.SurfaceType.Smooth
-	part.BottomSurface = Enum.SurfaceType.Smooth
-	part.Parent = parent
-	return part
-end
-
 local function plantLabel(plant: { id: string, mutations: { string } }, ready: boolean): string
 	local def = Config.Plants[plant.id]
 	local text = if def then def.name else plant.id
@@ -107,42 +90,24 @@ local function buildPlant(parent: Instance, pad: BasePart, slot: number, plant: 
 	local def = Config.Plants[plant.id]
 	local rarity = if def then def.rarity else "common"
 	local visual = World.plantVisual(plant, now)
-	local s = visual.scale
 	local top = pad.Position + Vector3.new(0, pad.Size.Y / 2, 0)
 
-	local model = Instance.new("Model")
+	-- Plante procédurale (silhouette du biome, rareté, mutations). Jeune plante : bourgeon translucide.
+	local model = PlantModels.build(plant.id, plant.mutations, {
+		scale = visual.scale,
+		transparency = visual.transparency,
+		ready = visual.ready,
+	})
 	model.Name = "Plant" .. slot
-
-	local stemHeight = 2.4 * s
-	local stem = decorPart(
-		model,
-		"Stem",
-		Enum.PartType.Cylinder,
-		Vector3.new(stemHeight, 0.4 * s, 0.4 * s),
-		CFrame.new(top + Vector3.new(0, stemHeight / 2, 0)) * CFrame.Angles(0, 0, math.rad(90))
-	)
-	stem.Color = STEM_COLOR
-	stem.Material = Enum.Material.SmoothPlastic
-	stem.Transparency = visual.transparency
-
-	local headSize = 1.8 * s
-	local head = decorPart(
-		model,
-		"Head",
-		Enum.PartType.Ball,
-		Vector3.new(headSize, headSize, headSize),
-		CFrame.new(top + Vector3.new(0, stemHeight + headSize * 0.35, 0))
-	)
-	head.Color = rgb(World.RarityColors[rarity] or World.RarityColors.common)
-	head.Material = if visual.neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
-	head.Transparency = visual.transparency
-	model.PrimaryPart = head
+	-- Orientation variée selon l'emplacement ; le pivot du modèle est au sol.
+	model:PivotTo(CFrame.new(top) * CFrame.Angles(0, slot * 1.3, 0))
+	local head = model.PrimaryPart :: BasePart
 
 	local billboard = Instance.new("BillboardGui")
 	billboard.Name = "NameTag"
 	billboard.Adornee = head
 	billboard.Size = UDim2.fromOffset(150, 38)
-	billboard.StudsOffset = Vector3.new(0, 1.6, 0)
+	billboard.StudsOffset = Vector3.new(0, 2.2, 0)
 	billboard.MaxDistance = 45
 	billboard.LightInfluence = 0
 	local label = Instance.new("TextLabel")
@@ -150,7 +115,7 @@ local function buildPlant(parent: Instance, pad: BasePart, slot: number, plant: 
 	label.Size = UDim2.fromScale(1, 1)
 	label.Font = Enum.Font.FredokaOne
 	label.TextScaled = true
-	label.TextColor3 = head.Color
+	label.TextColor3 = rgb(World.RarityColors[rarity] or World.RarityColors.common)
 	label.TextStrokeTransparency = 0.2
 	label.Text = plantLabel(plant, visual.ready)
 	label.Parent = billboard
