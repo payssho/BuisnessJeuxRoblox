@@ -1,0 +1,77 @@
+--!strict
+-- Configuration et catalogue du jeu. Aucune API Roblox ici.
+
+export type Biome = { id: string, name: string, minDistance: number, baseIncome: number }
+export type Rarity = { id: string, weight: number, mult: number, maturity: number }
+export type Mutation = { name: string, mult: number }
+export type Plant = { id: string, name: string, biome: string, rarity: string }
+export type WeatherEntry = { id: string, weight: number }
+
+local Config = {}
+
+Config.Biomes = {
+	{ id = "prairie", name = "Prairie", minDistance = 0, baseIncome = 1 },
+	{ id = "verger", name = "Verger", minDistance = 100, baseIncome = 5 },
+	{ id = "desert", name = "Désert", minDistance = 500, baseIncome = 25 },
+	{ id = "marais", name = "Marais", minDistance = 2000, baseIncome = 120 },
+	{ id = "montagne", name = "Montagne", minDistance = 10000, baseIncome = 600 },
+	{ id = "glacier", name = "Glacier", minDistance = 50000, baseIncome = 3000 },
+	{ id = "volcan", name = "Volcan", minDistance = 250000, baseIncome = 15000 },
+	{ id = "ciel", name = "Ciel", minDistance = 1000000, baseIncome = 80000 },
+} :: { Biome }
+
+-- maturity en secondes
+Config.Rarities = {
+	{ id = "common", weight = 60, mult = 1, maturity = 0 },
+	{ id = "rare", weight = 25, mult = 3, maturity = 0 },
+	{ id = "epic", weight = 10, mult = 10, maturity = 300 },
+	{ id = "legendary", weight = 4, mult = 40, maturity = 1800 },
+	{ id = "mythic", weight = 1, mult = 200, maturity = 7200 },
+} :: { Rarity }
+
+Config.Mutations = {
+	golden = { name = "Dorée", mult = 2 },
+	giant = { name = "Géante", mult = 3 },
+	frozen = { name = "Givrée", mult = 5 },
+	rainbow = { name = "Arc-en-ciel", mult = 10 },
+} :: { [string]: Mutation }
+
+Config.Weather = {
+	{ id = "sunny", weight = 40 },
+	{ id = "rain", weight = 25 },
+	{ id = "snow", weight = 15 },
+	{ id = "storm", weight = 15 },
+	{ id = "aurora", weight = 5 },
+} :: { WeatherEntry }
+
+-- Noms par biome, dans l'ordre des raretés (common, rare, epic, legendary, mythic).
+local PLANT_NAMES: { [string]: { string } } = {
+	prairie = { "Pâquerette-fusée", "Trèfle-ressort", "Coquelicot-pétard", "Tournesol-comète", "Pissenlit-astral" },
+	verger = { "Pommier-nain", "Cerisier-tambour", "Poirier-lanterne", "Pêcher-doré", "Cognassier-royal" },
+	desert = { "Cactus-lanterne", "Aloès-miroir", "Figuier-mirage", "Palmier-sablier", "Agave-soleil" },
+	marais = { "Nénuphar-bulle", "Roseau-flûte", "Mousse-luciole", "Saule-brumeux", "Lotus-spectre" },
+	montagne = { "Edelweiss-pic", "Gentiane-écho", "Sapin-avalanche", "Rhododendron-tonnerre", "Génépi-cime" },
+	glacier = { "Lichen-givre", "Saxifrage-cristal", "Pin-aiguille", "Rose-banquise", "Fougère-aurore" },
+	volcan = { "Fougère-cendre", "Bambou-braise", "Orchidée-magma", "Palmier-lave", "Fleur-phénix" },
+	ciel = { "Nuagette-fleurie", "Liane-arc", "Orchidée-éclair", "Chêne-flottant", "Lotus-étoilé" },
+}
+
+local plants: { [string]: Plant } = {}
+for _, biome in Config.Biomes do
+	local names = PLANT_NAMES[biome.id]
+	for i, rarity in Config.Rarities do
+		local id = biome.id .. "_" .. rarity.id
+		plants[id] = { id = id, name = names[i], biome = biome.id, rarity = rarity.id }
+	end
+end
+Config.Plants = plants
+
+Config.THROW_COOLDOWN = 0.6
+Config.OFFLINE_CAP = 8 * 3600
+Config.OFFLINE_RATE = 0.5
+Config.START_SLOTS = 6
+Config.MAX_SLOTS = 24
+Config.WEATHER_PERIOD = 600
+Config.MAX_PLANTS_PER_SERVER = 300
+
+return Config

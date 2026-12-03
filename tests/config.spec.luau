@@ -1,0 +1,92 @@
+--!strict
+local expect = require("./expect")
+local Config = require("../src/shared/Logic/Config")
+
+local DISTANCES = { 0, 100, 500, 2000, 10000, 50000, 250000, 1000000 }
+local INCOMES = { 1, 5, 25, 120, 600, 3000, 15000, 80000 }
+local BIOME_IDS = { "prairie", "verger", "desert", "marais", "montagne", "glacier", "volcan", "ciel" }
+local RARITY_IDS = { "common", "rare", "epic", "legendary", "mythic" }
+
+return {
+	["8 biomes dans l'ordre avec distances et revenus"] = function()
+		expect(#Config.Biomes):toBe(8)
+		for i, biome in Config.Biomes do
+			expect(biome.id):toBe(BIOME_IDS[i])
+			expect(biome.minDistance):toBe(DISTANCES[i])
+			expect(biome.baseIncome):toBe(INCOMES[i])
+			expect(#biome.name > 0):toBeTruthy()
+		end
+	end,
+
+	["raretes: ids, poids, multiplicateurs, maturite"] = function()
+		local weights = { 60, 25, 10, 4, 1 }
+		local mults = { 1, 3, 10, 40, 200 }
+		local maturity = { 0, 0, 300, 1800, 7200 }
+		expect(#Config.Rarities):toBe(5)
+		for i, r in Config.Rarities do
+			expect(r.id):toBe(RARITY_IDS[i])
+			expect(r.weight):toBe(weights[i])
+			expect(r.mult):toBe(mults[i])
+			expect(r.maturity):toBe(maturity[i])
+		end
+	end,
+
+	["somme des poids de rarete = 100"] = function()
+		local sum = 0
+		for _, r in Config.Rarities do
+			sum += r.weight
+		end
+		expect(sum):toBe(100)
+	end,
+
+	["40 plantes, une par biome et rarete"] = function()
+		local count = 0
+		for id, plant in Config.Plants do
+			count += 1
+			expect(plant.id):toBe(id)
+			expect(id):toBe(plant.biome .. "_" .. plant.rarity)
+			expect(#plant.name > 0):toBeTruthy()
+		end
+		expect(count):toBe(40)
+		for _, b in BIOME_IDS do
+			for _, r in RARITY_IDS do
+				expect(Config.Plants[b .. "_" .. r] ~= nil):toBeTruthy()
+			end
+		end
+	end,
+
+	["noms de plantes uniques"] = function()
+		local seen: { [string]: boolean } = {}
+		for _, plant in Config.Plants do
+			expect(seen[plant.name]):toBe(nil)
+			seen[plant.name] = true
+		end
+	end,
+
+	["mutations"] = function()
+		expect(Config.Mutations.golden.mult):toBe(2)
+		expect(Config.Mutations.giant.mult):toBe(3)
+		expect(Config.Mutations.frozen.mult):toBe(5)
+		expect(Config.Mutations.rainbow.mult):toBe(10)
+	end,
+
+	["meteo: ids et poids"] = function()
+		local ids = { "sunny", "rain", "snow", "storm", "aurora" }
+		local weights = { 40, 25, 15, 15, 5 }
+		expect(#Config.Weather):toBe(5)
+		for i, w in Config.Weather do
+			expect(w.id):toBe(ids[i])
+			expect(w.weight):toBe(weights[i])
+		end
+	end,
+
+	["constantes"] = function()
+		expect(Config.THROW_COOLDOWN):toBe(0.6)
+		expect(Config.OFFLINE_CAP):toBe(28800)
+		expect(Config.OFFLINE_RATE):toBe(0.5)
+		expect(Config.START_SLOTS):toBe(6)
+		expect(Config.MAX_SLOTS):toBe(24)
+		expect(Config.WEATHER_PERIOD):toBe(600)
+		expect(Config.MAX_PLANTS_PER_SERVER):toBe(300)
+	end,
+}
