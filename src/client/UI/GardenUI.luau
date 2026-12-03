@@ -1,7 +1,8 @@
 --!strict
 -- Panneau Jardin : cases utilisées / total, revenu total, et chaque plante plantée
 -- (nom couleur rareté, revenu/s, mutations, « mûrit dans … » tant que readyAt est dans le futur).
--- Les parcelles physiques dans le monde viendront avec la carte.
+-- Bouton « Retirer » par plante : Remotes.Uproot(index) (retour au sac, ou vente si le sac est plein).
+-- Après un clic, les boutons attendent le nouvel état (les index se décalent côté serveur).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -10,6 +11,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Logic.Config)
 local Economy = require(Shared.Logic.Economy)
 local Format = require(Shared.Logic.Format)
+local Remotes = require(Shared.Remotes)
 local Theme = require(script.Parent.Theme)
 local Labels = require(script.Parent.Labels)
 local Panels = require(script.Parent.Panels)
@@ -19,12 +21,33 @@ local GardenUI = {}
 
 local ROW_HEIGHT = 92
 local PANEL_ID = "garden"
+local UPROOT_WIDTH = 120
+local AWAIT_TIMEOUT = 2
 
 local panel: Panels.Panel
 local summary: TextLabel
 local shownGarden = ""
 -- Libellés d'état à rafraîchir chaque seconde pendant que le panneau est ouvert.
 local timers: { { label: TextLabel, readyAt: number, prefix: string } } = {}
+local uprootButtons: { TextButton } = {}
+local awaiting = false
+local awaitToken = 0
+
+local function setAwaiting(value: boolean)
+	awaiting = value
+	awaitToken += 1
+	for _, button in uprootButtons do
+		Theme.setEnabled(button, not value)
+	end
+	if value then
+		local token = awaitToken
+		task.delay(AWAIT_TIMEOUT, function()
+			if awaiting and awaitToken == token then
+				setAwaiting(false)
+			end
+		end)
+	end
+end
 
 local function serverNow(): number
 	return Workspace:GetServerTimeNow()
@@ -81,7 +104,7 @@ local function buildRow(index: number, plant: Store.PlantState)
 		name = "Name",
 		text = if def then def.name else plant.id,
 		position = UDim2.fromOffset(24, 4),
-		size = UDim2.new(1, -32, 0, 30),
+		size = UDim2.new(1, -(UPROOT_WIDTH + 38), 0, 30),
 		font = Theme.Font,
 		textSize = 22,
 		color = color,
@@ -92,7 +115,7 @@ local function buildRow(index: number, plant: Store.PlantState)
 		name = "Income",
 		text = `{rarity} · +{Format.number(Economy.plantIncome(plant))}/s`,
 		position = UDim2.fromOffset(24, 34),
-		size = UDim2.new(1, -32, 0, 26),
+		size = UDim2.new(1, -(UPROOT_WIDTH + 38), 0, 26),
 		textSize = 17,
 		color = Theme.Colors.textDim,
 		parent = row,
@@ -102,14 +125,37 @@ local function buildRow(index: number, plant: Store.PlantState)
 	local status = Theme.label({
 		name = "Status",
 		position = UDim2.fromOffset(24, 60),
-		size = UDim2.new(1, -32, 0, 26),
+		size = UDim2.new(1, -(UPROOT_WIDTH + 38), 0, 26),
 		textSize = 17,
 		parent = row,
 	})
 	table.insert(timers, { label = status, readyAt = plant.readyAt, prefix = prefix })
+
+	local uproot = Theme.button({
+		name = "Uproot",
+		text = Labels.Garden.uproot,
+		width = UPROOT_WIDTH,
+		textSize = 20,
+		color = Theme.Colors.danger,
+		parent = row,
+	})
+	uproot.AnchorPoint = Vector2.new(1, 0.5)
+	uproot.Position = UDim2.new(1, -6, 0.5, 0)
+	Theme.setEnabled(uproot, not awaiting)
+	Theme.onClick(uproot, function()
+		if awaiting then
+			return
+		end
+		Remotes.Uproot:FireServer(index)
+		setAwaiting(true)
+	end)
+	table.insert(uprootButtons, uproot)
 end
 
 local function render(state: Store.State)
+	if awaiting then
+		setAwaiting(false)
+	end
 	local used, total = #state.garden, Store.totalSlots(state)
 	panel.title.Text = `Jardin ({used}/{total})`
 	local free = math.max(0, total - used)
@@ -127,6 +173,7 @@ local function render(state: Store.State)
 		end
 	end
 	table.clear(timers)
+	table.clear(uprootButtons)
 	if #state.garden == 0 then
 		local empty = Theme.label({
 			name = "Empty",

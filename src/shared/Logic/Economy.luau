@@ -34,6 +34,24 @@ function Economy.plantIncome(plant: PlantState): number
 	return income
 end
 
+-- Prix de vente d'une plante du sac : 60 s de revenu d'une plante fraîche (sans mutation), au moins 5.
+function Economy.sellValue(plantId: string): number
+	local income = Economy.plantIncome({ id = plantId, mutations = {}, plantedAt = 0, readyAt = 0 })
+	return math.max(5, math.floor(income * 60))
+end
+
+-- Prix d'une plante retirée du jardin quand le sac est plein : prix de vente × multiplicateurs de ses mutations.
+function Economy.uprootValue(plant: PlantState): number
+	local value = Economy.sellValue(plant.id)
+	for _, mutationId in plant.mutations do
+		local mutation = Config.Mutations[mutationId]
+		if mutation then
+			value *= mutation.mult
+		end
+	end
+	return value
+end
+
 function Economy.incomePerSecond(garden: { PlantState }, now: number, boosts: IncomeBoosts): number
 	local base = 0
 	for _, plant in garden do

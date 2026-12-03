@@ -73,6 +73,7 @@ Config.START_SLOTS = 6
 Config.MAX_SLOTS = 24
 Config.WEATHER_PERIOD = 600
 Config.MAX_PLANTS_PER_SERVER = 300
+Config.GIANT_CHANCE = 0.05 -- chance qu'une plante devienne Géante au moment où elle est plantée
 
 -- Groupe Roblox du jeu pour le bonus de groupe (+5 %). 0 = désactivé (aucun appel à IsInGroup).
 Config.GROUP_ID = 0

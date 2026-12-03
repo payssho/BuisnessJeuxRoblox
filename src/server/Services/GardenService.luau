@@ -1,5 +1,6 @@
 --!strict
--- Jardin : plantation depuis le sac, limite de plantes par serveur, revenu crédité chaque seconde.
+-- Jardin : plantation depuis le sac (jardin plein → remplace la plante la plus faible si la nouvelle rapporte plus),
+-- vente depuis le sac (Sell), retrait du jardin (Uproot), limite de plantes par serveur, revenu crédité chaque seconde.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -7,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Logic.Config)
 local Economy = require(Shared.Logic.Economy)
+local Planting = require(Shared.Logic.Planting)
 local Validate = require(Shared.Logic.Validate)
 local Remotes = require(Shared.Remotes)
 local DataService = require(script.Parent.DataService)
@@ -27,6 +29,7 @@ end
 -- Fractions de pièces pas encore créditées (le revenu n'est pas forcément entier).
 local pendingIncome: { [Player]: number } = {}
 local lastPush: { [Player]: number } = {}
+local rng = Random.new()
 
 local function maturityOf(plantId: string): number
 	local def = Config.Plants[plantId]
@@ -48,6 +51,42 @@ function GardenService.serverPlantCount(): number
 	return count
 end
 
+local function newPlant(plantId: string, now: number): Economy.PlantState
+	return {
+		id = plantId,
+		mutations = if rng:NextNumber() < Config.GIANT_CHANCE then { "giant" } else {},
+		plantedAt = now,
+		readyAt = now + maturityOf(plantId),
+	}
+end
+
+-- Jardin plein : la plante du sac remplace la plus faible du jardin si elle rapporte strictement plus ;
+-- la plus faible reprend sa place dans le sac (ses mutations sont perdues).
+local function replacePlant(player: Player, bagIndex: number)
+	local replaced: string? = nil
+	DataService.update(player, function(data)
+		local plantId = data.bag[bagIndex]
+		if plantId == nil then
+			return
+		end
+		local weakest = Planting.replacementIndex(data.garden, plantId)
+		if weakest == nil then
+			return
+		end
+		replaced = data.garden[weakest].id
+		data.bag[bagIndex] = replaced :: string
+		data.garden[weakest] = newPlant(plantId, os.time())
+		if RetentionService.isRareOrBetter(plantId) then
+			RetentionService.track(player, "plantRare", 1)
+		end
+	end)
+	if replaced then
+		Remotes.Toast:FireClient(player, { kind = "replaced", plantId = replaced })
+	else
+		Remotes.Toast:FireClient(player, { kind = "error", reason = "garden_full" })
+	end
+end
+
 local function onPlant(player: Player, bagIndex: any)
 	local profile = DataService.get(player)
 	if not profile then
@@ -56,7 +95,12 @@ local function onPlant(player: Player, bagIndex: any)
 
 	local ok, reason = Validate.canPlant(profile, bagIndex, Entitlements.slotBonus(player))
 	if not ok then
-		Remotes.Toast:FireClient(player, { kind = "error", reason = reason })
+		if reason == "garden_full" then
+			-- canPlant a déjà validé l'index ; le nombre de plantes du serveur ne change pas.
+			replacePlant(player, bagIndex)
+		else
+			Remotes.Toast:FireClient(player, { kind = "error", reason = reason })
+		end
 		return
 	end
 	if GardenService.serverPlantCount() >= Config.MAX_PLANTS_PER_SERVER then
@@ -71,19 +115,76 @@ local function onPlant(player: Player, bagIndex: any)
 			return
 		end
 		planted = true
-		local now = os.time()
-		table.insert(data.garden, {
-			id = plantId,
-			mutations = {},
-			plantedAt = now,
-			readyAt = now + maturityOf(plantId),
-		})
+		table.insert(data.garden, newPlant(plantId, os.time()))
 		if RetentionService.isRareOrBetter(plantId) then
 			RetentionService.track(player, "plantRare", 1)
 		end
 	end)
 	if planted then
 		AnalyticsService.logFunnel(player, 4)
+	end
+end
+
+-- Vend la plante bagIndex du sac : Economy.sellValue pièces.
+local function onSell(player: Player, bagIndex: any)
+	local profile = DataService.get(player)
+	if not profile then
+		return
+	end
+	if not Validate.index(bagIndex, #profile.bag) then
+		Remotes.Toast:FireClient(player, { kind = "error", reason = "no_item" })
+		return
+	end
+	local coins = 0
+	local balance = 0
+	DataService.update(player, function(data)
+		local plantId = table.remove(data.bag, bagIndex)
+		if plantId == nil then
+			return
+		end
+		coins = Economy.sellValue(plantId)
+		data.coins += coins
+		balance = data.coins
+	end)
+	if coins > 0 then
+		AnalyticsService.logEconomy(player, "Source", coins, balance, AnalyticsService.Transaction.Gameplay, "Sell")
+		Remotes.Toast:FireClient(player, { kind = "sold", coins = coins })
+	end
+end
+
+-- Retire la plante gardenIndex du jardin : retour au sac s'il reste de la place (mutations perdues),
+-- sinon vendue à Economy.uprootValue (mutations comprises).
+local function onUproot(player: Player, gardenIndex: any)
+	local profile = DataService.get(player)
+	if not profile then
+		return
+	end
+	if not Validate.index(gardenIndex, #profile.garden) then
+		Remotes.Toast:FireClient(player, { kind = "error", reason = "no_item" })
+		return
+	end
+	local toBag: string? = nil
+	local coins = 0
+	local balance = 0
+	DataService.update(player, function(data)
+		local plant = table.remove(data.garden, gardenIndex)
+		if plant == nil then
+			return
+		end
+		if #data.bag < Validate.BAG_MAX then
+			table.insert(data.bag, plant.id)
+			toBag = plant.id
+		else
+			coins = Economy.uprootValue(plant)
+			data.coins += coins
+			balance = data.coins
+		end
+	end)
+	if toBag then
+		Remotes.Toast:FireClient(player, { kind = "uprooted", plantId = toBag })
+	elseif coins > 0 then
+		AnalyticsService.logEconomy(player, "Source", coins, balance, AnalyticsService.Transaction.Gameplay, "Sell")
+		Remotes.Toast:FireClient(player, { kind = "sold", coins = coins })
 	end
 end
 
@@ -135,6 +236,8 @@ function GardenService.start()
 	started = true
 
 	Remotes.Plant.OnServerEvent:Connect(onPlant)
+	Remotes.Sell.OnServerEvent:Connect(onSell)
+	Remotes.Uproot.OnServerEvent:Connect(onUproot)
 	Players.PlayerRemoving:Connect(function(player)
 		pendingIncome[player] = nil
 		lastPush[player] = nil

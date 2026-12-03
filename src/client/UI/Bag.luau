@@ -1,12 +1,14 @@
 --!strict
--- Panneau Sac : plantes récoltées, bouton « Planter » par ligne et « Planter le meilleur ».
--- « Planter le meilleur » envoie Remotes.Plant(index) au plus une fois toutes les 0,15 s,
--- au plus (cases - plantes) fois, en suivant Planting.queue ; une erreur serveur arrête la série.
+-- Panneau Sac : plantes récoltées, boutons « Planter » et « Vendre N » par ligne, et « Planter le meilleur ».
+-- Jardin plein : « Planter » remplace la plante la plus faible si la nouvelle rapporte plus (sinon grisé).
+-- « Planter le meilleur » envoie Remotes.Plant(index) au plus une fois toutes les 0,15 s, au plus #sac fois,
+-- en suivant Planting.queue (cases libres puis remplacements utiles) ; une erreur serveur arrête la série.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Logic.Config)
+local Economy = require(Shared.Logic.Economy)
 local Format = require(Shared.Logic.Format)
 local Planting = require(Shared.Logic.Planting)
 local Validate = require(Shared.Logic.Validate)
@@ -21,7 +23,8 @@ local Bag = {}
 
 local PLANT_INTERVAL = 0.15
 local ROW_HEIGHT = 72
-local PLANT_BUTTON_WIDTH = 130
+local PLANT_BUTTON_WIDTH = 120
+local SELL_BUTTON_WIDTH = 130
 local STOP_REASONS = { garden_full = true, server_full = true, no_item = true }
 
 local biomeNames: { [string]: string } = {}
@@ -31,7 +34,8 @@ end
 
 local panel: Panels.Panel
 local bestButton: TextButton
-local rowButtons: { TextButton } = {}
+type RowButtons = { plant: TextButton, sell: TextButton, plantId: string }
+local rowButtons: { RowButtons } = {}
 local shownBag = "" -- contenu affiché, pour ne reconstruire que si le sac change
 local planting = false
 local stopToken = 0
@@ -46,14 +50,19 @@ local function freeSlots(state: Store.State): number
 end
 
 local function refreshButtons(state: Store.State)
-	local canPlant = freeSlots(state) > 0
-	for _, button in rowButtons do
-		Theme.setEnabled(button, canPlant and not planting and not awaitingState)
+	local hasFree = freeSlots(state) > 0
+	local idle = not planting and not awaitingState
+	for _, row in rowButtons do
+		-- Jardin plein : planter n'a de sens que si la plante remplace une plus faible.
+		local canPlant = hasFree or Planting.replacementIndex(state.garden, row.plantId) ~= nil
+		Theme.setEnabled(row.plant, canPlant and idle)
+		Theme.setEnabled(row.sell, idle)
 	end
-	Theme.setEnabled(bestButton, canPlant and #state.bag > 0 and not planting and not awaitingState)
+	local canBest = #Planting.queue(state.bag, freeSlots(state), state.garden) > 0
+	Theme.setEnabled(bestButton, canBest and idle)
 	bestButton.Text = if planting
 		then "Plantation…"
-		elseif not canPlant and #state.bag > 0 then "Jardin plein"
+		elseif not canBest and not hasFree and #state.bag > 0 then "Jardin plein"
 		else "Planter le meilleur"
 end
 
@@ -82,12 +91,20 @@ local function plantOne(index: number)
 	setAwaiting(true)
 end
 
+local function sellOne(index: number)
+	if planting or awaitingState then
+		return
+	end
+	Remotes.Sell:FireServer(index)
+	setAwaiting(true)
+end
+
 local function plantBest()
 	local state = Store.get()
 	if planting or awaitingState or not state then
 		return
 	end
-	local queue = Planting.queue(state.bag, freeSlots(state))
+	local queue = Planting.queue(state.bag, freeSlots(state), state.garden)
 	if #queue == 0 then
 		return
 	end
@@ -126,7 +143,7 @@ local function buildRow(index: number, plantId: string)
 	Theme.corner(bar, UDim.new(0, 4))
 	bar.Parent = row
 
-	local textWidth = -(PLANT_BUTTON_WIDTH + 36)
+	local textWidth = -(PLANT_BUTTON_WIDTH + SELL_BUTTON_WIDTH + 42)
 	Theme.label({
 		name = "Name",
 		text = if def then def.name else plantId,
@@ -165,7 +182,21 @@ local function buildRow(index: number, plantId: string)
 	Theme.onClick(button, function()
 		plantOne(index)
 	end)
-	table.insert(rowButtons, button)
+
+	local sell = Theme.button({
+		name = "Sell",
+		text = string.format(Labels.Garden.sell, Format.number(Economy.sellValue(plantId))),
+		width = SELL_BUTTON_WIDTH,
+		textSize = 18,
+		color = Theme.Colors.secondary,
+		parent = row,
+	})
+	sell.AnchorPoint = Vector2.new(1, 0.5)
+	sell.Position = UDim2.new(1, -(PLANT_BUTTON_WIDTH + 12), 0.5, 0)
+	Theme.onClick(sell, function()
+		sellOne(index)
+	end)
+	table.insert(rowButtons, { plant = button, sell = sell, plantId = plantId })
 end
 
 local function render(state: Store.State)

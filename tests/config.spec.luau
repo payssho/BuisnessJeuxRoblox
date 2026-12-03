@@ -121,4 +121,8 @@ return {
 		expect(M.CoinPacks.coins999.seconds):toBe(21600)
 		expect(Config.MAX_TOTAL_SLOTS):toBe(30)
 	end,
+	["chance de mutation Géante à la plantation"] = function()
+		expect(Config.GIANT_CHANCE):toBe(0.05)
+		expect(Config.Mutations.giant ~= nil):toBeTruthy()
+	end,
 }

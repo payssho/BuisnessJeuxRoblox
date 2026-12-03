@@ -93,4 +93,15 @@ return {
 		expect(Validate.effectiveSlots(10)):toBe(10)
 		expect(Validate.effectiveSlots(30, 6)):toBe(30)
 	end,
+	["index : entier dans [1, n]"] = function()
+		expect(Validate.index(1, 3)):toBe(true)
+		expect(Validate.index(3, 3)):toBe(true)
+		expect(Validate.index(0, 3)):toBe(false)
+		expect(Validate.index(4, 3)):toBe(false)
+		expect(Validate.index(1.5, 3)):toBe(false)
+		expect(Validate.index(0 / 0, 3)):toBe(false)
+		expect(Validate.index("1", 3)):toBe(false)
+		expect(Validate.index(nil, 3)):toBe(false)
+		expect(Validate.index(1, 0)):toBe(false)
+	end,
 }

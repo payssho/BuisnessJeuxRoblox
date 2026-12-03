@@ -33,6 +33,16 @@ Labels.Error = {
 	bag_full_auto = "Sac plein : lancer auto en pause",
 } :: { [string]: string }
 
+-- Vente (sac) et retrait (jardin).
+Labels.Garden = {
+	sell = "Vendre %s",
+	uproot = "Retirer",
+	sold = "Vendu : +%s pièces",
+	uprooted = "%s remise dans le sac",
+	replaced = "%s remplacée, retour au sac",
+	nothingGrowing = "Rien ne pousse",
+}
+
 -- Réponses à un code promo refusé.
 Labels.Code = {
 	unknown = "Code inconnu",

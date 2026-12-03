@@ -59,4 +59,15 @@ return {
 		expect(Economy.packCoins(15000, 21600, 1.5)):toBe(32400)
 		expect(Economy.packCoins(500, 600, 0 / 0)):toBe(500)
 	end,
+	["sellValue : revenu frais × 60, plancher 5"] = function()
+		expect(Economy.sellValue("prairie_common")):toBe(60)
+		expect(Economy.sellValue("verger_rare")):toBe(900)
+		expect(Economy.sellValue("nope")):toBe(5)
+	end,
+	["uprootValue : prix de vente × mutations"] = function()
+		expect(Economy.uprootValue(plant("prairie_common"))):toBe(60)
+		expect(Economy.uprootValue(plant("prairie_common", { "giant" }))):toBe(180)
+		expect(Economy.uprootValue(plant("prairie_common", { "golden", "giant", "bogus" }))):toBe(360)
+		expect(Economy.uprootValue(plant("nope", { "giant" }))):toBe(15)
+	end,
 }

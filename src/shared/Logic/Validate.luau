@@ -20,6 +20,11 @@ function Validate.charge(x: any): number?
 	return x
 end
 
+-- Index entier dans [1, n] (NaN, fractions et non-nombres refusés).
+function Validate.index(i: any, n: number): boolean
+	return type(i) == "number" and i == i and i % 1 == 0 and i >= 1 and i <= n
+end
+
 function Validate.cooldown(lastThrow: number, now: number): boolean
 	return now - lastThrow >= Config.THROW_COOLDOWN
 end
