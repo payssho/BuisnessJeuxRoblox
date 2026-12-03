@@ -1,0 +1,81 @@
+--!strict
+-- Passes et bonus actifs d'un joueur, pour la session (rien n'est sauvegardé ici).
+-- Passes (coins2x, strength2x, autoThrow, slots6, vip, superLuck) : posés par ShopService
+-- (UserOwnsGamePassAsync à l'arrivée, PromptGamePassPurchaseFinished). Bonus sociaux (friend, group) :
+-- posés par RetentionService. Tous via Entitlements.set.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared").Logic.Config)
+
+export type Boosts = {
+	coins2x: boolean,
+	strength2x: boolean,
+	autoThrow: boolean,
+	slots6: boolean,
+	vip: boolean,
+	superLuck: boolean,
+	friend: boolean,
+	group: boolean,
+}
+
+local Entitlements = {}
+
+-- Clés des passes, dans l'ordre d'affichage (identiques à Config.Monetization.Passes).
+Entitlements.PASS_KEYS = { "coins2x", "strength2x", "autoThrow", "slots6", "vip", "superLuck" }
+
+local byPlayer: { [Player]: { [string]: boolean } } = {}
+
+function Entitlements.get(player: Player): Boosts
+	local flags = byPlayer[player] or {}
+	return {
+		coins2x = flags.coins2x == true,
+		strength2x = flags.strength2x == true,
+		autoThrow = flags.autoThrow == true,
+		slots6 = flags.slots6 == true,
+		vip = flags.vip == true,
+		superLuck = flags.superLuck == true,
+		friend = flags.friend == true,
+		group = flags.group == true,
+	}
+end
+
+-- Passes possédés, pour l'instantané client : { coins2x = true, ... } (seulement les vrais).
+function Entitlements.passes(player: Player): { [string]: boolean }
+	local flags = byPlayer[player] or {}
+	local out = {}
+	for _, key in Entitlements.PASS_KEYS do
+		if flags[key] == true then
+			out[key] = true
+		end
+	end
+	return out
+end
+
+-- Cases en plus de profile.slots grâce au pass « +6 cases » (6 ou 0).
+function Entitlements.slotBonus(player: Player): number
+	local flags = byPlayer[player]
+	return if flags and flags.slots6 == true then Config.PASS_SLOT_BONUS else 0
+end
+
+-- Lecture d'un drapeau de session quelconque (ex. "autoOn" : lancer auto activé par le joueur).
+function Entitlements.flag(player: Player, key: string): boolean
+	local flags = byPlayer[player]
+	return flags ~= nil and flags[key] == true
+end
+
+function Entitlements.set(player: Player, key: string, value: boolean)
+	local flags = byPlayer[player]
+	if flags == nil then
+		flags = {}
+		byPlayer[player] = flags
+	end
+	flags[key] = value
+end
+
+-- Oublie le joueur (départ).
+function Entitlements.clear(player: Player)
+	byPlayer[player] = nil
+end
+
+return Entitlements

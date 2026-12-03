@@ -1,0 +1,95 @@
+--!strict
+local expect = require("./expect")
+local Data = require("../src/shared/Logic/Data")
+local Config = require("../src/shared/Logic/Config")
+
+return {
+	["template valeurs par défaut"] = function()
+		local t = Data.template()
+		expect(t.coins):toBe(0)
+		expect(t.strengthLevel):toBe(0)
+		expect(t.slots):toBe(Config.START_SLOTS)
+		expect(#t.bag):toBe(0)
+		expect(#t.garden):toBe(0)
+		expect(t.daily.streak):toBe(0)
+		expect(t.daily.lastClaimDay):toBe(nil)
+		expect(t.questDay):toBe(-1)
+		expect(t.lastSeen):toBe(0)
+		expect(t.starterPackBought):toBe(false)
+		expect(t.luckBoostUntil):toBe(0)
+		expect(t.maxDistance):toBe(0)
+		expect(t.stats.throws):toBe(0)
+		expect(t.stats.harvests):toBe(0)
+		expect(next(t.codes)):toBe(nil)
+		expect(next(t.quests)):toBe(nil)
+		expect(next(t.receipts.ids)):toBe(nil)
+		expect(#t.receipts.order):toBe(0)
+	end,
+	["template renvoie des tables indépendantes"] = function()
+		local a = Data.template()
+		local b = Data.template()
+		expect(a ~= b):toBe(true)
+		expect(a.bag ~= b.bag):toBe(true)
+		expect(a.daily ~= b.daily):toBe(true)
+		expect(a.stats ~= b.stats):toBe(true)
+		expect(a.receipts ~= b.receipts):toBe(true)
+		expect(a.receipts.ids ~= b.receipts.ids):toBe(true)
+		a.stats.throws = 5
+		table.insert(a.bag, "x")
+		expect(b.stats.throws):toBe(0)
+		expect(#b.bag):toBe(0)
+	end,
+	["reconcile ancien profil sans nouveaux champs"] = function()
+		local saved: any = { coins = 42, bag = { "a" } }
+		local p = Data.reconcile(saved)
+		expect(p.coins):toBe(42)
+		expect(p.bag[1]):toBe("a")
+		expect(p.slots):toBe(Config.START_SLOTS)
+		expect(p.stats.throws):toBe(0)
+		expect(p.receipts.ids ~= nil):toBe(true)
+		expect(p.maxDistance):toBe(0)
+	end,
+	["reconcile profond complète les tables imbriquées"] = function()
+		local saved: any = { stats = { throws = 7 }, daily = { lastClaimDay = 3 } }
+		local p = Data.reconcile(saved)
+		expect(p.stats.throws):toBe(7)
+		expect(p.stats.harvests):toBe(0)
+		expect(p.daily.lastClaimDay):toBe(3)
+		expect(p.daily.streak):toBe(0)
+	end,
+	["reconcile garde les valeurs existantes même false/0"] = function()
+		local saved: any = { starterPackBought = true, coins = 0, slots = 9 }
+		local p = Data.reconcile(saved)
+		expect(p.starterPackBought):toBe(true)
+		expect(p.slots):toBe(9)
+	end,
+	["reconcile ne modifie pas l'entrée"] = function()
+		local saved: any = { stats = { throws = 1 } }
+		local p = Data.reconcile(saved)
+		expect(saved.coins):toBe(nil)
+		expect(saved.stats.harvests):toBe(nil)
+		expect(p ~= saved):toBe(true)
+		expect(p.stats ~= saved.stats):toBe(true)
+	end,
+	["reconcile garde les clés inconnues"] = function()
+		local saved: any = { futurField = "x" }
+		local p: any = Data.reconcile(saved)
+		expect(p.futurField):toBe("x")
+	end,
+	["reconcile tolère nil et non-table"] = function()
+		expect(Data.reconcile(nil :: any).coins):toBe(0)
+		expect(Data.reconcile("oops" :: any).slots):toBe(Config.START_SLOTS)
+		expect(Data.reconcile(12 :: any).stats.throws):toBe(0)
+	end,
+	["reconcile remplace un sous-champ de mauvais type"] = function()
+		local saved: any = { stats = "corrompu" }
+		local p = Data.reconcile(saved)
+		expect(p.stats.throws):toBe(0)
+	end,
+	["firstJoin : 0 par défaut, complété sur une vieille sauvegarde"] = function()
+		expect(Data.template().firstJoin):toBe(0)
+		local p = Data.reconcile({ coins = 5 } :: any)
+		expect(p.firstJoin):toBe(0)
+		expect(Data.reconcile({ firstJoin = 123 } :: any).firstJoin):toBe(123)
+	end,
+}
