@@ -172,6 +172,7 @@ Config.Season = {
 	STEP_XP = 10,
 	XP_THROW = 1,
 	XP_PLANT = 3,
+	PLANT_XP_DAILY_CAP = 300, -- XP de plantation maximal par jour (filet anti-boucle Planter / Retirer)
 	XP_QUEST = 25,
 	SKIP_TIERS = 5, -- produit seasonSkip : +5 paliers
 	SKIP_FALLBACK = { seconds = 600, floor = 1000 }, -- par palier non donné (proche du 20) : pièces = max(floor, revenu/s x seconds)
@@ -220,7 +221,7 @@ end
 -- biome atteint (sac plein : sa valeur de vente en pièces) ; luck { seconds } = chance x2 ; boost3x { seconds } = pièces x3 ;
 -- golden = prochaine plante plantée Dorée. Les poids font 100 : weight = pourcentage.
 Config.Wheel = {
-	COOLDOWN = 4, -- secondes entre deux tours (durée de l'animation côté client)
+	COOLDOWN = 3, -- secondes entre deux tours (inférieur à l'animation client de 3,5 s : un second tour juste après l'arrêt passe)
 	SEGMENTS = {
 		{ id = "coins_small", kind = "coins", weight = 24, seconds = 120, floor = 150 },
 		{ id = "golden", kind = "golden", weight = 12 },

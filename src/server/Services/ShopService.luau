@@ -24,6 +24,7 @@ local DataService = require(script.Parent.DataService)
 local Entitlements = require(script.Parent.Entitlements)
 local ThrowService = require(script.Parent.ThrowService)
 local SeasonService = require(script.Parent.SeasonService)
+local RewardGrant = require(script.Parent.RewardGrant)
 local WeatherService = require(script.Parent.WeatherService)
 local AnalyticsService = require(script.Parent.AnalyticsService)
 
@@ -73,8 +74,7 @@ end
 
 -- Valeur en pièces d'une graine qui ne rentre pas dans le sac : revenu/s de la plante × N secondes.
 local function seedFallbackCoins(plantId: string): number
-	local income = Economy.plantIncome({ id = plantId, mutations = {}, plantedAt = 0, readyAt = 0 })
-	return math.max(1, math.floor(income * M.MYSTERY_FALLBACK_SECONDS))
+	return RewardGrant.seedFallbackCoins(plantId)
 end
 
 -- Chaque effet calcule tout AVANT de modifier le profil : une erreur ne laisse pas d'achat à moitié crédité.

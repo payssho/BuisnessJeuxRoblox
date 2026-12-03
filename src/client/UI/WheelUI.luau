@@ -35,7 +35,7 @@ local RIM = 12 -- épaisseur de la jante dorée
 local POINTER_H = 40
 local STEP_GAP = 6 -- vide entre deux parts voisines
 local SPIN_TURNS = 4 -- tours complets avant de s'arrêter (>= 3)
-local SPIN_TIME = 3.5 -- durée de l'animation (le serveur refuse un nouveau tour avant Config.Wheel.COOLDOWN = 4 s)
+local SPIN_TIME = 3.5 -- durée de l'animation (le serveur accepte un nouveau tour après Config.Wheel.COOLDOWN = 3 s, donc dès l'arrêt de la roue)
 local AFTER_LANDED_DELAY = 3.7 -- laisse la caméra du lancer revenir (3,2 s), comme DailyUI
 local WAIT_RESULT_TIMEOUT = 6 -- sans réponse du serveur, le bouton se libère
 local TICK_MIN_GAP = 0.04
@@ -165,7 +165,9 @@ local function rewardText(reward: { [string]: any }): string
 	elseif type(reward.coinsBoostSeconds) == "number" then
 		return string.format(L.gotBoost3x, Format.duration(reward.coinsBoostSeconds))
 	elseif reward.golden == true then
-		return L.gotGolden
+		return if type(reward.pending) == "number" and reward.pending > 1
+			then string.format(L.gotGoldenMany, reward.pending)
+			else L.gotGolden
 	end
 	return ""
 end

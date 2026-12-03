@@ -99,6 +99,21 @@ function Season.addXp(season: SeasonState, amount: number): SeasonState
 	return season
 end
 
+-- XP de plantation, plafonné par jour : plantXp = { day, xp } est remis à zéro au changement de jour.
+-- Renvoie l'XP réellement ajouté.
+function Season.addPlantXp(season: SeasonState, plantXp: { day: number, xp: number }, day: number, amount: number, cap: number): number
+	if plantXp.day ~= day then
+		plantXp.day = day
+		plantXp.xp = 0
+	end
+	local granted = math.max(0, math.min(amount, cap - plantXp.xp))
+	if granted > 0 then
+		plantXp.xp += granted
+		Season.addXp(season, granted)
+	end
+	return granted
+end
+
 -- Avance de `count` paliers (au moins l'XP du palier visé, plafonné à TIERS).
 -- Renvoie le nombre de paliers réellement gagnés (0 à count).
 function Season.skipTiers(season: SeasonState, count: number): number

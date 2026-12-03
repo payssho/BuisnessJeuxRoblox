@@ -13,6 +13,7 @@ local Config = require(Shared.Logic.Config)
 local Data = require(Shared.Logic.Data)
 local Economy = require(Shared.Logic.Economy)
 local Season = require(Shared.Logic.Season)
+local Validate = require(Shared.Logic.Validate)
 local Remotes = require(Shared.Remotes)
 local DataService = require(script.Parent.DataService)
 local Entitlements = require(script.Parent.Entitlements)
@@ -44,6 +45,15 @@ function SeasonService.addXp(player: Player, amount: number)
 		return
 	end
 	Season.addXp(currentSeason(data), amount)
+end
+
+-- XP de plantation (plafonné par jour, Config.Season.PLANT_XP_DAILY_CAP). Même contrat que addXp.
+function SeasonService.addPlantXp(player: Player)
+	local data = DataService.get(player)
+	if not data then
+		return
+	end
+	Season.addPlantXp(currentSeason(data), data.plantXp, Clock.day(), Config.Season.XP_PLANT, Config.Season.PLANT_XP_DAILY_CAP)
 end
 
 -- seasonSkip : +SKIP_TIERS paliers. À appeler dans un update (ou un grant de ShopService).
@@ -98,6 +108,11 @@ local function onClaim(player: Player, rawTier: any, rawTrack: any)
 		local reward = Season.reward(rawTier, rawTrack)
 		if reward == nil then
 			failure = "bad_tier"
+			return
+		end
+		if reward.kind == "seed" and #data.bag >= Validate.BAG_MAX then
+			-- Sac plein : on ne marque pas le palier, le joueur libère une place et réclame de nouveau.
+			failure = "bag_full"
 			return
 		end
 		local boosts = Entitlements.incomeBoosts(player, data.coinsBoostUntil, os.time())

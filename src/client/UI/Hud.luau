@@ -129,6 +129,11 @@ local function render(state: Store.State)
 	local passes = state.passes
 	vipBadge.Visible = passes.vip == true
 	autoButton.Visible = passes.autoThrow == true
+	-- Rangée Pass / Roue : trois boutons avec « Auto », deux sans.
+	local perRow = if autoButton.Visible then 3 else 2
+	local rowWidth = UDim2.new(0, (WIDTH - (perRow - 1) * MENU_GAP) / perRow, 0, Theme.BUTTON_HEIGHT)
+	seasonButton.Size = rowWidth
+	wheelButton.Size = rowWidth
 	local autoOn = state.autoThrowOn == true
 	autoButton.Text = string.format(Labels.Shop.auto, if autoOn then Labels.Shop.on else Labels.Shop.off)
 	autoButton.BackgroundColor3 = if autoOn then Theme.Colors.primary else Theme.Colors.panelLight
@@ -248,8 +253,8 @@ function Hud.build(parent: Instance)
 		menuButton(menu2, 1, Labels.Menu.quests, "quests"),
 		menuButton(menu2, 2, Labels.Menu.daily, "daily"),
 		menuButton(menu2, 3, Labels.Menu.shop, "shop"),
-		menuButton(menu3, 1, Labels.Menu.season, "season", 2),
-		menuButton(menu3, 2, Labels.Menu.wheel, "wheel", 2),
+		menuButton(menu3, 1, Labels.Menu.season, "season", 3),
+		menuButton(menu3, 2, Labels.Menu.wheel, "wheel", 3),
 	}
 	bagButton = menuButtons[1]
 	dailyButton = menuButtons[5]
@@ -272,12 +277,16 @@ function Hud.build(parent: Instance)
 	autoButton = Theme.button({
 		name = "AutoThrow",
 		text = string.format(Labels.Shop.auto, Labels.Shop.off),
-		width = WIDTH,
+		width = (WIDTH - 2 * MENU_GAP) / 3,
 		textSize = 20,
 		color = Theme.Colors.panelLight,
-		parent = column,
+		parent = menu3,
 	})
-	autoButton.LayoutOrder = 5
+	autoButton.TextScaled = true
+	local autoMax = Instance.new("UITextSizeConstraint")
+	autoMax.MaxTextSize = 20
+	autoMax.Parent = autoButton
+	autoButton.LayoutOrder = 3
 	autoButton.Visible = false
 	Theme.onClick(autoButton, function()
 		Remotes.ToggleAuto:FireServer()

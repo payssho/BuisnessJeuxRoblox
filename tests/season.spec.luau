@@ -182,4 +182,25 @@ return {
 		expect(Season.hasTitle(s, START + LENGTH)):toBe(false)
 		expect(Season.hasTitle(nil, START)):toBe(false)
 	end,
+	["XP de plantation : plafonné par jour, remis à zéro le lendemain"] = function()
+		local s = Season.fresh(START)
+		local px = { day = -1, xp = 0 }
+		local cap = Config.Season.PLANT_XP_DAILY_CAP
+		local total = 0
+		for _ = 1, cap do
+			total += Season.addPlantXp(s, px, 10, 3, cap)
+		end
+		expect(total):toBe(cap)
+		expect(s.xp):toBe(cap)
+		expect(Season.addPlantXp(s, px, 10, 3, cap)):toBe(0)
+		expect(s.xp):toBe(cap)
+		expect(Season.addPlantXp(s, px, 11, 3, cap)):toBe(3)
+		expect(s.xp):toBe(cap + 3)
+	end,
+	["XP de plantation : le dernier incrément est rogné au plafond"] = function()
+		local s = Season.fresh(START)
+		local px = { day = 5, xp = 299 }
+		expect(Season.addPlantXp(s, px, 5, 3, 300)):toBe(1)
+		expect(px.xp):toBe(300)
+	end,
 }

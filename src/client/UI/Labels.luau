@@ -31,6 +31,7 @@ Labels.Error = {
 	daily_claimed = "Cadeau déjà récupéré",
 	bag_full_daily = "Sac plein : pièces à la place",
 	bag_full_auto = "Sac plein : lancer auto en pause",
+	season_bag_full = "Sac plein : libère une place pour réclamer",
 	season_not_reached = "Palier pas encore atteint",
 	season_claimed = "Récompense déjà réclamée",
 	season_no_premium = "Piste premium verrouillée",
@@ -159,6 +160,7 @@ Labels.Season = {
 	gotSeedCoins = "Sac plein : +%s pièces à la place de la graine",
 	gotLuck = "Chance x2 pendant %s",
 	gotGolden = "Ta prochaine plante sera Dorée !",
+	gotGoldenMany = "Tes %d prochaines plantes seront Dorées !",
 	gotTitle = "Titre « %s » affiché sur ta parcelle",
 }
 
@@ -183,6 +185,7 @@ Labels.Wheel = {
 	gotLuck = "Chance x2 pendant %s",
 	gotBoost3x = "Pièces x3 pendant %s",
 	gotGolden = "Ta prochaine plante sera Dorée !",
+	gotGoldenMany = "Tes %d prochaines plantes seront Dorées !",
 	segments = {
 		coins_small = { name = "Pièces", desc = "Pièces (2 min de revenu)" },
 		luck = { name = "Chance x2", desc = "Chance x2 · 15 min" },

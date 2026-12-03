@@ -297,7 +297,9 @@ local function onToast(payload: { [string]: any })
 	elseif type(payload.luckSeconds) == "number" then
 		text = string.format(L.gotLuck, Format.duration(payload.luckSeconds))
 	elseif payload.golden == true then
-		text = L.gotGolden
+		text = if type(payload.pending) == "number" and payload.pending > 1
+			then string.format(L.gotGoldenMany, payload.pending)
+			else L.gotGolden
 	elseif typeof(reward) == "table" and reward.kind == "title" then
 		text = string.format(L.gotTitle, S.TITLE)
 	else

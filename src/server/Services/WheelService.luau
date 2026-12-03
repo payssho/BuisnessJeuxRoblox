@@ -33,6 +33,8 @@ local function onSpin(player: Player)
 	local clock = os.clock()
 	local last = lastSpin[player]
 	if last ~= nil and clock - last < Config.Wheel.COOLDOWN then
+		-- Le client libère son bouton sur cette erreur (sinon il resterait sur « La roue tourne… »).
+		Remotes.Toast:FireClient(player, { kind = "error", reason = "wheel_no_spin" })
 		return
 	end
 	if not DataService.get(player) then
