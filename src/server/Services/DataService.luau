@@ -8,9 +8,11 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Data = require(Shared.Logic.Data)
 local Economy = require(Shared.Logic.Economy)
+local Daily = require(Shared.Logic.Daily)
 local Remotes = require(Shared.Remotes)
 local ProfileStore = require(script.Parent.Parent.Vendor.ProfileStore)
 local Entitlements = require(script.Parent.Entitlements)
+local Clock = require(script.Parent.Clock)
 
 type Profile = Data.Profile
 
@@ -27,6 +29,7 @@ local SNAPSHOT_KEYS = {
 	"maxDistance",
 	"daily",
 	"quests",
+	"questDay",
 	"stats",
 }
 
@@ -53,6 +56,8 @@ local function snapshot(player: Player, data: Profile): { [string]: any }
 		friend = boosts.friend,
 		group = boosts.group,
 	})
+	-- Quotidien disponible ? (même horloge que RetentionService, décalable dans Studio)
+	out.dailyStatus = Daily.status(data.daily, Clock.now())
 	return out
 end
 

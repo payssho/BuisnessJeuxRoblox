@@ -74,4 +74,11 @@ Config.MAX_SLOTS = 24
 Config.WEATHER_PERIOD = 600
 Config.MAX_PLANTS_PER_SERVER = 300
 
+-- Groupe Roblox du jeu pour le bonus de groupe (+5 %). 0 = désactivé (aucun appel à IsInGroup).
+Config.GROUP_ID = 0
+
+-- Décalage d'horloge en secondes, appliqué UNIQUEMENT dans Studio (quotidien, quêtes, hors-ligne).
+-- Ex. 86400 = on est « demain » ; 3 * 3600 = 3 h d'absence simulée à la connexion.
+Config.DEBUG_TIME_OFFSET = 0
+
 return Config

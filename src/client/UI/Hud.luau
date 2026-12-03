@@ -1,5 +1,6 @@
 --!strict
--- HUD en haut à gauche : pièces, revenu/s, portée max, météo ; boutons Sac / Jardin / Améliorer.
+-- HUD en haut à gauche : pièces, revenu/s, portée max, météo ; boutons Sac / Jardin / Améliorer,
+-- puis Quêtes / Cadeau (Cadeau en doré quand le cadeau du jour est disponible).
 -- Quand les pièces augmentent, un « +N » s'envole à côté du compteur.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -26,6 +27,9 @@ local rangeLabel: TextLabel
 local weatherLabel: TextLabel
 local weatherDot: Frame
 local bagButton: TextButton
+local dailyButton: TextButton
+local dailyReady = false
+local menuButtons: { TextButton } = {}
 local popupLayer: Frame
 local lastCoins: number? = nil
 
@@ -86,22 +90,37 @@ local function renderWeather()
 		else Theme.Colors.disabled
 end
 
+local function refreshMenuColors()
+	local openId = Panels.openId()
+	for _, button in menuButtons do
+		local active = button:GetAttribute("PanelId") == openId
+		button.BackgroundColor3 = if active
+			then Theme.Colors.primary
+			elseif button == dailyButton and dailyReady then Theme.Colors.coin
+			else Theme.Colors.panelLight
+	end
+end
+
 local function render(state: Store.State)
 	coinsLabel.Text = Format.number(state.coins)
 	incomeLabel.Text = `+{Format.number(state.incomePerSecond)}/s`
 	rangeLabel.Text = `Portée {Format.number(Throw.strengthAt(state.strengthLevel))} m`
 	bagButton.Text = `Sac {#state.bag}`
+	local status = state.dailyStatus
+	dailyReady = typeof(status) == "table" and status.canClaim == true
+	refreshMenuColors()
 	if lastCoins ~= nil and state.coins > lastCoins then
 		popCoins(state.coins - lastCoins)
 	end
 	lastCoins = state.coins
 end
 
-local function menuButton(parent: Instance, order: number, text: string, panelId: string): TextButton
+local function menuButton(parent: Instance, order: number, text: string, panelId: string, perRow: number?): TextButton
+	local n = perRow or 3
 	local button = Theme.button({
 		name = "Menu_" .. panelId,
 		text = text,
-		width = (WIDTH - 2 * MENU_GAP) / 3,
+		width = (WIDTH - (n - 1) * MENU_GAP) / n,
 		textSize = 20,
 		color = Theme.Colors.panelLight,
 		parent = parent,
@@ -171,19 +190,27 @@ function Hud.build(parent: Instance)
 	menu.Parent = column
 	Theme.list(menu, Enum.FillDirection.Horizontal, MENU_GAP)
 
-	local buttons = {
+	local menu2 = Instance.new("Frame")
+	menu2.Name = "Menu2"
+	menu2.BackgroundTransparency = 1
+	menu2.Size = UDim2.fromOffset(WIDTH, Theme.BUTTON_HEIGHT)
+	menu2.LayoutOrder = 3
+	menu2.Parent = column
+	Theme.list(menu2, Enum.FillDirection.Horizontal, MENU_GAP)
+
+	menuButtons = {
 		menuButton(menu, 1, "Sac", "bag"),
 		menuButton(menu, 2, "Jardin", "garden"),
 		menuButton(menu, 3, "Améliorer", "upgrades"),
+		menuButton(menu2, 1, Labels.Menu.quests, "quests", 2),
+		menuButton(menu2, 2, Labels.Menu.daily, "daily", 2),
 	}
-	bagButton = buttons[1]
+	bagButton = menuButtons[1]
+	dailyButton = menuButtons[5]
 
 	-- Bouton du panneau ouvert mis en évidence.
-	Panels.onChanged(function(openId)
-		for _, button in buttons do
-			local active = button:GetAttribute("PanelId") == openId
-			button.BackgroundColor3 = if active then Theme.Colors.primary else Theme.Colors.panelLight
-		end
+	Panels.onChanged(function()
+		refreshMenuColors()
 	end)
 
 	renderWeather()

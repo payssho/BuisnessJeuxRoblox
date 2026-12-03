@@ -16,6 +16,9 @@ local Bag = require(script.Parent.Bag)
 local GardenUI = require(script.Parent.GardenUI)
 local Upgrades = require(script.Parent.Upgrades)
 local Toasts = require(script.Parent.Toasts)
+local DailyUI = require(script.Parent.DailyUI)
+local QuestsUI = require(script.Parent.QuestsUI)
+local WelcomeBack = require(script.Parent.WelcomeBack)
 
 local App = {}
 
@@ -95,7 +98,10 @@ function App.start()
 	Bag.build()
 	GardenUI.build()
 	Upgrades.build()
+	QuestsUI.build()
+	DailyUI.build()
 	Toasts.build(root)
+	WelcomeBack.build(root)
 
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	moveChatWindow()

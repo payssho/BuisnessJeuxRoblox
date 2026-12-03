@@ -1,5 +1,6 @@
 --!strict
--- Bandeau d'erreur général (achats, plantation) en haut de l'écran.
+-- Bandeau d'erreur général (achats, plantation, quêtes, quotidien) en haut de l'écran ; Toasts.show(texte, couleur)
+-- sert aussi aux bonnes nouvelles (codes, cadeau du jour).
 -- bag_full est ignoré ici : ThrowController l'affiche déjà pendant un lancer.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -28,9 +29,11 @@ local function setTransparency(value: number)
 	stroke.Transparency = 0.3 + 0.7 * value
 end
 
-function Toasts.show(text: string)
+-- color : fond du bandeau (rouge d'erreur par défaut ; ex. Theme.Colors.primary pour une bonne nouvelle).
+function Toasts.show(text: string, color: Color3?)
 	showToken += 1
 	local token = showToken
+	banner.BackgroundColor3 = color or Theme.Colors.toast
 	label.Text = text
 	banner.Visible = true
 	setTransparency(0)

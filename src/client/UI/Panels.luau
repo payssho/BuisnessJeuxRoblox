@@ -1,5 +1,5 @@
 --!strict
--- Panneaux modaux (Sac, Jardin, Améliorations) : un seul ouvert à la fois, bouton de fermeture.
+-- Panneaux modaux (Sac, Jardin, Améliorations, Quêtes, Cadeau) : un seul ouvert à la fois, bouton de fermeture.
 
 local Theme = require(script.Parent.Theme)
 
@@ -33,6 +33,10 @@ end
 -- fn(id) à chaque ouverture ou fermeture (id = nil quand tout est fermé).
 function Panels.onChanged(fn: (string?) -> ())
 	table.insert(listeners, fn)
+end
+
+function Panels.openId(): string?
+	return openId
 end
 
 function Panels.isOpen(id: string): boolean

@@ -10,6 +10,10 @@ local MIN_COINS = 50
 
 local Daily = {}
 
+-- Exposés pour l'aperçu des 7 cartes côté interface.
+Daily.SECONDS_BY_DAY = SECONDS_BY_DAY
+Daily.MIN_COINS = MIN_COINS
+
 local function utcDay(now: number): number
 	return math.floor(now / DAY)
 end

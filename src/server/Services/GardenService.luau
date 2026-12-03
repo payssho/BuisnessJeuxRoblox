@@ -11,6 +11,7 @@ local Validate = require(Shared.Logic.Validate)
 local Remotes = require(Shared.Remotes)
 local DataService = require(script.Parent.DataService)
 local Entitlements = require(script.Parent.Entitlements)
+local RetentionService = require(script.Parent.RetentionService)
 
 local INCOME_TICK = 1 -- secondes
 local STATE_PUSH_EVERY = 5 -- secondes entre deux envois d'état dus au revenu
@@ -74,6 +75,9 @@ local function onPlant(player: Player, bagIndex: any)
 			plantedAt = now,
 			readyAt = now + maturityOf(plantId),
 		})
+		if RetentionService.isRareOrBetter(plantId) then
+			RetentionService.track(player, "plantRare", 1)
+		end
 	end)
 end
 
@@ -93,6 +97,7 @@ local function creditPlayer(player: Player, elapsed: number, now: number, clock:
 	pendingIncome[player] = total - whole
 	if whole > 0 then
 		data.coins += whole
+		RetentionService.track(player, "earn", whole)
 		local last = lastPush[player]
 		if last == nil or clock - last >= STATE_PUSH_EVERY then
 			lastPush[player] = clock
