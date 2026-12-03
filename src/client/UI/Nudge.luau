@@ -42,6 +42,18 @@ local function stopLoopIfIdle()
 	end
 end
 
+-- Le bouton et tous ses parents GuiObject sont visibles (panneau ouvert).
+local function isShown(button: GuiObject): boolean
+	local node: Instance? = button
+	while node and not node:IsA("LayerCollector") do
+		if node:IsA("GuiObject") and not node.Visible then
+			return false
+		end
+		node = node.Parent
+	end
+	return node ~= nil
+end
+
 local function startLoop()
 	if loop then
 		return
@@ -52,8 +64,12 @@ local function startLoop()
 			if arrow.Parent == nil then
 				visible[arrow] = nil
 				visibleCount -= 1
-			else
-				arrow.Position = UDim2.new(0.5, 0, 0, -2 - bob)
+			elseif arrow.Visible then
+				-- Bouton caché (panneau fermé) : pas d'écriture inutile, la flèche reste en place.
+				local button = arrow.Parent :: GuiObject
+				if button.Visible and isShown(button) then
+					arrow.Position = UDim2.new(0.5, 0, 0, -2 - bob)
+				end
 			end
 		end
 		stopLoopIfIdle()

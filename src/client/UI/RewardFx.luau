@@ -82,13 +82,24 @@ end
 
 -- File d'attente des effets plein écran ---------------------------------------------------------
 
-type Job = { run: (done: () -> ()) -> (), cheap: boolean }
+type Job = { run: (done: () -> ()) -> (), priority: number, at: number }
 local queue: { Job } = {}
 local playing = false
+
+local PRIORITY_CONFETTI = 1
+local PRIORITY_HUGE = 2
+local PRIORITY_REVEAL = 3
+local STALE_CONFETTI = 2 -- un confetti en attente depuis plus de 2 s n'a plus de sens
 
 local function pump()
 	if playing then
 		return
+	end
+	-- Confettis périmés abandonnés.
+	for i = #queue, 1, -1 do
+		if queue[i].priority == PRIORITY_CONFETTI and now() - queue[i].at > STALE_CONFETTI then
+			table.remove(queue, i)
+		end
 	end
 	local job = table.remove(queue, 1)
 	if job == nil then
@@ -111,23 +122,27 @@ local function pump()
 	end
 end
 
--- cheap = effet de moindre priorité (confettis), abandonné quand la file est pleine.
-local function enqueue(run: (done: () -> ()) -> (), cheap: boolean)
-	if #queue >= MAX_QUEUE then
-		if cheap then
-			return
-		end
+-- Une seule file pour tout effet plein écran. La révélation passe devant le gros « +N », qui passe
+-- devant les confettis ; au plus un confetti en attente (le plus récent remplace l'ancien).
+local function enqueue(run: (done: () -> ()) -> (), priority: number)
+	if priority == PRIORITY_CONFETTI then
 		for i = #queue, 1, -1 do
-			if queue[i].cheap then
+			if queue[i].priority == PRIORITY_CONFETTI then
 				table.remove(queue, i)
-				break
 			end
 		end
-		if #queue >= MAX_QUEUE then
-			return
+	elseif #queue >= MAX_QUEUE then
+		return
+	end
+	local job: Job = { run = run, priority = priority, at = now() }
+	local index = #queue + 1
+	for i, other in queue do
+		if other.priority < priority then
+			index = i
+			break
 		end
 	end
-	table.insert(queue, { run = run, cheap = cheap })
+	table.insert(queue, index, job)
 	pump()
 end
 
@@ -231,7 +246,7 @@ function RewardFx.coins(amount: number, fromScreen: Vector2?, huge: boolean?)
 				{ Position = UDim2.fromOffset(target.X, target.Y), Size = UDim2.fromOffset(14, 14) }
 			)
 			fly:Play()
-			fly.Completed:Wait()
+			task.wait(0.8) -- attente bornée (durée max du vol 0,7 s), jamais bloquée par un objet détruit
 			coin:Destroy()
 			arrived += 1
 			if pulse and pulse.Parent then
@@ -244,37 +259,48 @@ function RewardFx.coins(amount: number, fromScreen: Vector2?, huge: boolean?)
 	end
 
 	if huge == true then
-		local label = Theme.label({
-			name = "BigGain",
-			text = "+" .. Format.number(amount),
-			position = UDim2.fromScale(0.5, 0.4),
-			size = UDim2.fromOffset(360, 80),
-			font = Theme.Font,
-			textSize = 64,
-			color = Theme.Colors.coin,
-			align = Enum.TextXAlignment.Center,
-			parent = container,
-		})
-		label.AnchorPoint = Vector2.new(0.5, 0.5)
-		label.TextScaled = true
-		label.TextStrokeTransparency = 0
-		label.Active = false
-		local constraint = Instance.new("UITextSizeConstraint")
-		constraint.MaxTextSize = 64
-		constraint.Parent = label
-		local scale = Instance.new("UIScale")
-		scale.Scale = 0.3
-		scale.Parent = label
-		TweenService:Create(scale, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-		task.delay(0.9, function()
-			if label.Parent then
-				TweenService:Create(
-					label,
-					TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-					{ Position = UDim2.fromScale(0.5, 0.3), TextTransparency = 1, TextStrokeTransparency = 1 }
-				):Play()
+		enqueue(function(done)
+			local popup = newContainer("BigGain", 1.6)
+			if popup == nil then
+				done()
+				return
 			end
-		end)
+			local label = Theme.label({
+				name = "BigGainText",
+				text = "+" .. Format.number(amount),
+				position = UDim2.fromScale(0.5, 0.4),
+				size = UDim2.fromOffset(360, 80),
+				font = Theme.Font,
+				textSize = 64,
+				color = Theme.Colors.coin,
+				align = Enum.TextXAlignment.Center,
+				parent = popup,
+			})
+			label.AnchorPoint = Vector2.new(0.5, 0.5)
+			label.TextScaled = true
+			label.TextStrokeTransparency = 0
+			label.Active = false
+			local constraint = Instance.new("UITextSizeConstraint")
+			constraint.MaxTextSize = 64
+			constraint.Parent = label
+			local scale = Instance.new("UIScale")
+			scale.Scale = 0.3
+			scale.Parent = label
+			TweenService:Create(scale, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+			task.delay(0.9, function()
+				if label.Parent then
+					TweenService:Create(
+						label,
+						TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+						{ Position = UDim2.fromScale(0.5, 0.3), TextTransparency = 1, TextStrokeTransparency = 1 }
+					):Play()
+				end
+			end)
+			task.delay(1.5, function()
+				popup:Destroy()
+				done()
+			end)
+		end, PRIORITY_HUGE)
 	end
 end
 
@@ -311,7 +337,7 @@ function RewardFx.confetti(color: Color3?)
 			container:Destroy()
 			done()
 		end)
-	end, true)
+	end, PRIORITY_CONFETTI)
 end
 
 -- Tremblement de caméra : minuscule, <= 0,3 s, jamais si la caméra est scriptée (suivi du lancer) ---
@@ -478,7 +504,7 @@ end
 function RewardFx.reveal(plantId: string, mutations: { string }?)
 	enqueue(function(done)
 		playReveal(plantId, mutations, done)
-	end, false)
+	end, PRIORITY_REVEAL)
 end
 
 -- Branchements ----------------------------------------------------------------------------------
