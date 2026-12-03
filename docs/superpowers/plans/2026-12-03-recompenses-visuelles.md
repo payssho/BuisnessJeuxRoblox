@@ -29,6 +29,8 @@
 | Nouveaux achats Robux | Produits : `boost3x` (49 R$, pièces x3 pendant 10 min), `mysteryTriple` (79 R$, 3 graines mystère), `seasonSkip` (99 R$, +5 paliers d'XP). Pass : `seasonPass` (499 R$). |
 | Plantes | Une silhouette par biome (Prairie marguerite, Verger arbuste à fruits, Désert cactus fleuri, Marais nénuphar à quenouilles, Montagne sapin-edelweiss, Glacier fleur de cristal, Volcan lys de feu, Ciel fleur-nuage flottante). La rareté ajoute pétales, taille, matériaux et lumière ; Épique+ : particules ; Légendaire+ : halo ; Mythique : orbes en orbite. Mutations : Dorée (Foil doré), Givrée (Ice bleuté + neige), Arc-en-ciel (pétales multicolores), Géante (x1,6). |
 | Animation des plantes | Client seulement : balancement doux + respiration de la tête, rotation des orbes ; plantes taguées `LGPlant` via CollectionService. |
+| Roue de la chance | Une roue de 8 cases : 1 tour gratuit par jour + 1 tour gratuit à chaque nouveau biome atteint pour la première fois (cumulables, stockés). Tour en plus : produit `wheelSpin` (25 R$). Le serveur tire la case, le client anime la roue jusqu'à elle (accélère, ralentit, tic-tac, confettis). Cases : pièces (revenu × 120 s), pièces (× 600 s), graine Épique, graine Légendaire, graine Mythique (rare), chance x2 15 min, pièces x3 10 min, Dorée garantie sur la prochaine plantation. Graines du meilleur biome atteint. |
+| Objets aléatoires payants | Règle Roblox : `wheelSpin`, `mysterySeed` et `mysteryTriple` affichent leurs probabilités et sont masqués/refusés quand `PolicyService:GetPolicyInfoForPlayerAsync(player).ArePaidRandomItemsRestricted` est vrai (vérifié côté serveur, transmis au client dans l'instantané). |
 | Flèches rouges | Une flèche rouge qui rebondit au-dessus d'un bouton du HUD quand une action utile est possible : Améliorer (une amélioration abordable), Cadeau (réclamable), Quêtes (récompense réclamable), Pass (palier réclamable), Sac (sac plein ou plante plantable), Boutique (offre de départ dispo, ou boost x3/chance pas actif après un lancer Épique+). Dans les panneaux : flèche sur chaque bouton « Acheter/Réclamer » réalisable. |
 
 ## Review Focus
@@ -93,3 +95,22 @@
 - [ ] RewardFx : pièces (8 à 14 icônes qui volent jusqu'au compteur, compteur qui grossit puis revient), « +N » géant pour gros gains, révélation Épique+ (bandeau centré, rayons qui tournent, nom + rareté colorés, léger tremblement caméra ≤ 0,3 s, son), confettis (Frames colorées qui tombent) sur amélioration, achat, réclamation, palier de saison.
 - [ ] Nudge sur les 6 boutons du HUD (+ « Pass ») et sur les boutons réalisables dans les panneaux ; recalcul à chaque instantané Store.
 - [ ] check-syntax + tests verts, commit `feat: récompenses visuelles et flèches rouges`.
+
+### Task 4: Roue de la chance et objets aléatoires conformes
+
+**Files:**
+- Create: `src/shared/Logic/Wheel.luau`, `tests/wheel.spec.luau`
+- Modify: `Config.luau` (Config.Wheel : cases, poids, `wheelSpin` id/prix), `Data.luau` (+ `wheel = { lastFreeDay = -1, bonusSpins = 0, biomesSeen = {} }`), `tests/data.spec.luau`
+- Create: `src/server/Services/WheelService.luau` ; Modify: `Remotes.luau` (+ `SpinWheel`), `ThrowService` (nouveau biome atteint → `bonusSpins += 1`, Toast `new_biome`), `ShopService` (GRANTS `wheelSpin` ; PolicyService pour `wheelSpin`/`mysterySeed`/`mysteryTriple`, y compris StudioBuy), `DataService` snapshot (+ `wheel`, `paidRandomRestricted`), `server init`
+- Create: `src/client/UI/WheelUI.luau` ; Modify: `Hud.luau` (bouton « Roue » avec flèche rouge quand un tour est dispo, via `Nudges` clé `wheel`), `Shop.luau` (probabilités affichées, cartes masquées si restreint), `Labels.luau`, `App.luau`, `Nudges` (+ `wheel`)
+
+**Interfaces:**
+- Produces: `Wheel.SEGMENTS` (8 cases `{ id, kind, weight, ... }`), `Wheel.freeAvailable(wheel, dayIndex: number): boolean`, `Wheel.spinsAvailable(wheel, dayIndex): number`, `Wheel.pick(rng: () -> number): number` (index 1..8), `Wheel.odds(): { { id: string, percent: number } }` (somme 100), `Wheel.newBiomes(seen: { [string]: boolean }, maxDistance: number): { string }`.
+- Produces: Remote `SpinWheel()` ; Toast `{ kind = "wheel", index, segment, reward }` ; Toast `{ kind = "new_biome", biome }`.
+
+- [ ] Tests `Wheel` : poids → `odds` somme 100 ; `pick` couvre toutes les cases avec un rng déterministe (0, 0.999…) ; tour gratuit dispo une fois par jour ; bonus cumulés ; `newBiomes` renvoie seulement les biomes non vus dont la distance est atteinte (Prairie compte comme vue au départ).
+- [ ] Serveur : `SpinWheel` consomme d'abord le tour gratuit du jour puis un bonus, tire la case et accorde la récompense dans un seul `DataService.update`, cooldown 4 s (durée de l'animation) ; refuse sans tour dispo.
+- [ ] PolicyService : appel pcall au chargement du joueur (repli : restreint = false en Studio, true si l'appel échoue en ligne) ; ProcessReceipt et StudioBuy refusent `wheelSpin`/`mysterySeed`/`mysteryTriple` si restreint ; la boutique affiche « Probabilités » (pourcentages) pour ces 3 achats.
+- [ ] WheelUI : roue dessinée en 8 parts colorées avec icône/texte, aiguille, rotation tween (≥ 3 tours, ralentissement Quint), tic à chaque case, révélation + confettis via RewardFx à l'arrêt ; bouton « Tourner » (gratuit) ou « Tour en plus (25 R$) » ; s'ouvre tout seul au premier nouveau biome (après la caméra du lancer).
+- [ ] check-syntax + tests verts, commit `feat: roue de la chance quotidienne et à chaque nouveau biome`.
+
