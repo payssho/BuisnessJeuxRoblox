@@ -1,0 +1,90 @@
+--!strict
+-- Modèle de données joueur : gabarit et réconciliation des profils anciens. Aucune API Roblox ici.
+
+local Config = require("./Config")
+local Economy = require("./Economy")
+
+export type Profile = {
+	coins: number,
+	strengthLevel: number,
+	slots: number,
+	bag: { string },
+	garden: { Economy.PlantState },
+	daily: { streak: number, lastClaimDay: number? },
+	quests: { [string]: any },
+	questDay: number,
+	lastSeen: number,
+	receipts: { ids: { [string]: boolean }, order: { string } },
+	starterPackBought: boolean,
+	luckBoostUntil: number,
+	stats: { throws: number, harvests: number },
+	codes: { [string]: boolean },
+	maxDistance: number,
+}
+
+local Data = {}
+
+-- Nouvelle table à chaque appel : aucune table imbriquée n'est partagée.
+function Data.template(): Profile
+	return {
+		coins = 0,
+		strengthLevel = 0,
+		slots = Config.START_SLOTS,
+		bag = {},
+		garden = {},
+		daily = { streak = 0, lastClaimDay = nil },
+		quests = {},
+		questDay = -1,
+		lastSeen = 0,
+		receipts = { ids = {}, order = {} },
+		starterPackBought = false,
+		luckBoostUntil = 0,
+		stats = { throws = 0, harvests = 0 },
+		codes = {},
+		maxDistance = 0,
+	}
+end
+
+local function deepCopy(value: any): any
+	if type(value) ~= "table" then
+		return value
+	end
+	local out = {}
+	for k, v in value do
+		out[k] = deepCopy(v)
+	end
+	return out
+end
+
+-- Fusionne `saved` sur `default` : garde l'existant, complète le manquant.
+-- Un sous-champ du gabarit qui est une table doit rester une table.
+local function merge(default: any, saved: any): any
+	local out = {}
+	for k, v in saved do
+		out[k] = deepCopy(v)
+	end
+	for k, d in default do
+		local s = saved[k]
+		if type(d) == "table" and next(d) ~= nil then
+			if type(s) == "table" then
+				out[k] = merge(d, s)
+			else
+				out[k] = deepCopy(d)
+			end
+		elseif s == nil then
+			out[k] = deepCopy(d)
+		elseif type(d) == "table" and type(s) ~= "table" then
+			out[k] = deepCopy(d)
+		end
+	end
+	return out
+end
+
+function Data.reconcile(saved: any): Profile
+	if type(saved) ~= "table" then
+		return Data.template()
+	end
+	return merge(Data.template(), saved)
+end
+
+return Data

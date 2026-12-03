@@ -1,0 +1,79 @@
+--!strict
+local expect = require("./expect")
+local Validate = require("../src/shared/Logic/Validate")
+
+local function profile(bag: { string }, garden: { any }, slots: number): any
+	return { bag = bag, garden = garden, slots = slots }
+end
+
+return {
+	["charge valide renvoyée telle quelle"] = function()
+		expect(Validate.charge(0)):toBe(0)
+		expect(Validate.charge(0.5)):toBe(0.5)
+		expect(Validate.charge(1)):toBe(1)
+	end,
+	["charge NaN refusée"] = function()
+		expect(Validate.charge(0 / 0)):toBe(nil)
+	end,
+	["charge hors bornes refusée"] = function()
+		expect(Validate.charge(1.2)):toBe(nil)
+		expect(Validate.charge(-0.1)):toBe(nil)
+		expect(Validate.charge(math.huge)):toBe(nil)
+	end,
+	["charge non numérique refusée"] = function()
+		expect(Validate.charge("0.5")):toBe(nil)
+		expect(Validate.charge(nil)):toBe(nil)
+		expect(Validate.charge({})):toBe(nil)
+		expect(Validate.charge(true)):toBe(nil)
+	end,
+	["cooldown trop rapide refusé"] = function()
+		expect(Validate.cooldown(10, 10.5)):toBe(false)
+	end,
+	["cooldown respecté accepté"] = function()
+		expect(Validate.cooldown(0, 0.6)):toBe(true)
+		expect(Validate.cooldown(10, 12)):toBe(true)
+	end,
+	["canPlant plante absente du sac"] = function()
+		local p = profile({ "a" }, {}, 6)
+		local ok, reason = Validate.canPlant(p, 2)
+		expect(ok):toBe(false)
+		expect(reason):toBe("no_item")
+		ok, reason = Validate.canPlant(p, 0)
+		expect(reason):toBe("no_item")
+		ok, reason = Validate.canPlant(p, 1.5)
+		expect(reason):toBe("no_item")
+		ok, reason = Validate.canPlant(p, 0 / 0)
+		expect(reason):toBe("no_item")
+		ok, reason = Validate.canPlant(p, "1" :: any)
+		expect(reason):toBe("no_item")
+	end,
+	["canPlant jardin plein"] = function()
+		local p = profile({ "a" }, { {}, {} }, 2)
+		local ok, reason = Validate.canPlant(p, 1)
+		expect(ok):toBe(false)
+		expect(reason):toBe("garden_full")
+		expect(#p.bag):toBe(1)
+	end,
+	["canPlant accepté"] = function()
+		local ok, reason = Validate.canPlant(profile({ "a" }, {}, 6), 1)
+		expect(ok):toBe(true)
+		expect(reason):toBe(nil)
+	end,
+	["canHarvest sac plein"] = function()
+		local bag = {}
+		for i = 1, Validate.BAG_MAX do
+			bag[i] = "x"
+		end
+		local ok, reason = Validate.canHarvest(profile(bag, {}, 6))
+		expect(ok):toBe(false)
+		expect(reason):toBe("bag_full")
+	end,
+	["canHarvest avec de la place"] = function()
+		local bag = {}
+		for i = 1, Validate.BAG_MAX - 1 do
+			bag[i] = "x"
+		end
+		local ok = Validate.canHarvest(profile(bag, {}, 6))
+		expect(ok):toBe(true)
+	end,
+}
