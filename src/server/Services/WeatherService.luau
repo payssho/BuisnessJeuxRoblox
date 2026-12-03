@@ -35,13 +35,18 @@ local function setWeather(id: string, forcedBy: string?)
 	current = id
 	nextChangeAt = os.clock() + Config.WEATHER_PERIOD
 	local now = os.time()
-	for _, player in Players:GetPlayers() do
-		DataService.update(player, function(data)
-			data.garden = Weather.apply(id, data.garden, now, nextNumber)
-		end)
-	end
+	-- Attributs posés d'abord : la météo change même si un jardin échoue.
 	ReplicatedStorage:SetAttribute("Weather", id)
 	ReplicatedStorage:SetAttribute("WeatherForcedBy", forcedBy)
+	for _, player in Players:GetPlayers() do
+		-- Chaque jardin à part : Weather.apply renvoie une copie, un échec laisse ce jardin intact.
+		local ok, err = pcall(DataService.update, player, function(data)
+			data.garden = Weather.apply(id, data.garden, now, nextNumber)
+		end)
+		if not ok then
+			warn(`[WeatherService] météo pour {player.Name} : {err}`)
+		end
+	end
 end
 
 function WeatherService.current(): string

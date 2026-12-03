@@ -77,29 +77,39 @@ local function onPlant(player: Player, bagIndex: any)
 	end)
 end
 
-local function creditIncome()
+local function creditPlayer(player: Player, elapsed: number, now: number, clock: number)
+	local data = DataService.get(player)
+	if not data then
+		return
+	end
+	local boosts = Entitlements.get(player)
+	local income = Economy.incomePerSecond(data.garden, now, {
+		coins2x = boosts.coins2x,
+		friend = boosts.friend,
+		group = boosts.group,
+	}) * elapsed
+	local total = (pendingIncome[player] or 0) + income
+	local whole = math.floor(total)
+	pendingIncome[player] = total - whole
+	if whole > 0 then
+		data.coins += whole
+		local last = lastPush[player]
+		if last == nil or clock - last >= STATE_PUSH_EVERY then
+			lastPush[player] = clock
+			DataService.pushState(player)
+		end
+	end
+end
+
+-- elapsed : temps réellement écoulé depuis le tick précédent (retour de task.wait).
+local function creditIncome(elapsed: number)
 	local now = os.time()
 	local clock = os.clock()
 	for _, player in Players:GetPlayers() do
-		local data = DataService.get(player)
-		if data then
-			local boosts = Entitlements.get(player)
-			local income = Economy.incomePerSecond(data.garden, now, {
-				coins2x = boosts.coins2x,
-				friend = boosts.friend,
-				group = boosts.group,
-			}) * INCOME_TICK
-			local total = (pendingIncome[player] or 0) + income
-			local whole = math.floor(total)
-			pendingIncome[player] = total - whole
-			if whole > 0 then
-				data.coins += whole
-				local last = lastPush[player]
-				if last == nil or clock - last >= STATE_PUSH_EVERY then
-					lastPush[player] = clock
-					DataService.pushState(player)
-				end
-			end
+		-- Un profil défectueux ne doit pas bloquer le revenu des autres joueurs.
+		local ok, err = pcall(creditPlayer, player, elapsed, now, clock)
+		if not ok then
+			warn(`[GardenService] revenu de {player.Name} : {err}`)
 		end
 	end
 end
@@ -120,11 +130,8 @@ function GardenService.start()
 
 	task.spawn(function()
 		while true do
-			task.wait(INCOME_TICK)
-			local ok, err = pcall(creditIncome)
-			if not ok then
-				warn(`[GardenService] revenu : {err}`)
-			end
+			local elapsed = task.wait(INCOME_TICK)
+			creditIncome(elapsed)
 		end
 	end)
 end

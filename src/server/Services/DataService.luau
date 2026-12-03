@@ -104,8 +104,14 @@ local function loadProfile(player: Player)
 	end
 
 	profile:AddUserId(player.UserId)
-	profile:Reconcile()
 	profile.Data = Data.reconcile(profile.Data)
+
+	-- Horodate juste avant la dernière sauvegarde (départ, fermeture du serveur, session reprise ailleurs).
+	profile.OnLastSave:Connect(function()
+		if type(profile.Data) == "table" then
+			profile.Data.lastSeen = os.time()
+		end
+	end)
 
 	profile.OnSessionEnd:Connect(function()
 		-- Fin voulue (départ, fermeture) : releaseProfile a déjà retiré l'entrée.
@@ -148,6 +154,7 @@ local function watchDebugCoins(player: Player)
 end
 
 local started = false
+local loading: { [Player]: boolean } = {}
 
 function DataService.start()
 	if started then
@@ -156,10 +163,19 @@ function DataService.start()
 	started = true
 
 	local function onPlayerAdded(player: Player)
+		-- Un joueur peut apparaître à la fois dans GetPlayers() et PlayerAdded : une seule session.
+		if loading[player] or profiles[player] then
+			return
+		end
+		loading[player] = true
 		if RunService:IsStudio() then
 			watchDebugCoins(player)
 		end
-		loadProfile(player)
+		local ok, err = pcall(loadProfile, player)
+		loading[player] = nil
+		if not ok then
+			warn(`[DataService] chargement de {player.Name} : {err}`)
+		end
 	end
 
 	Players.PlayerAdded:Connect(onPlayerAdded)
