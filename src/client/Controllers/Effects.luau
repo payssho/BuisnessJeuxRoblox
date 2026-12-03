@@ -190,7 +190,7 @@ local function runCamera(look: Vector3, getTarget: () -> Vector3?)
 		cameraBusy = false
 	end
 
-	connection = RunService.RenderStepped:Connect(function(dt: number)
+	local function step(dt: number)
 		local cam = Workspace.CurrentCamera
 		if not cam or cam ~= camera then
 			restore()
@@ -218,10 +218,19 @@ local function runCamera(look: Vector3, getTarget: () -> Vector3?)
 		else
 			restore()
 		end
+	end
+
+	connection = RunService.RenderStepped:Connect(function(dt: number)
+		-- Une erreur ne doit jamais laisser la caméra bloquée en Scriptable.
+		local ok, err = pcall(step, dt)
+		if not ok then
+			warn("Effets caméra interrompus : " .. tostring(err))
+			restore()
+		end
 	end)
 end
 
-local function floatingText(adornee: BasePart, distance: number, plantName: string, color: Color3)
+local function floatingText(adornee: Attachment, distance: number, plantName: string, color: Color3)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "DistanceText"
 	gui.Adornee = adornee
@@ -289,8 +298,12 @@ local function growPlant(groundPos: Vector3, plantId: string, distance: number)
 	model:ScaleTo(0.05)
 	model.Parent = getContainer()
 
+	-- Particules, son et texte sur une Attachment hors du modèle (sous Terrain), à la hauteur finale de la tête :
+	-- Model:ScaleTo ne les agrandit donc pas pendant la pousse.
 	local attachment = Instance.new("Attachment")
-	attachment.Parent = head
+	attachment.Name = "PlantFx"
+	attachment.Parent = Workspace.Terrain
+	attachment.WorldPosition = groundPos + Vector3.new(0, 3.6, 0)
 	local emitter = Instance.new("ParticleEmitter")
 	emitter.Texture = SPARKLE_TEXTURE
 	emitter.Color = raritySequence(rarity)
@@ -308,7 +321,7 @@ local function growPlant(groundPos: Vector3, plantId: string, distance: number)
 	sound.Volume = 0.6
 	sound.PlaybackSpeed = RARITY_PITCH[rarity] or 1
 	sound.RollOffMaxDistance = 600
-	sound.Parent = head
+	sound.Parent = attachment
 
 	emitter:Emit(25)
 	sound:Play()
@@ -323,25 +336,27 @@ local function growPlant(groundPos: Vector3, plantId: string, distance: number)
 	local tween =
 		TweenService:Create(scale, TweenInfo.new(GROW_TIME, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Value = 1 })
 	tween.Completed:Connect(function()
-		if model.Parent then
+		if attachment.Parent then
 			emitter:Emit(40)
 		end
 		scale:Destroy()
 	end)
 	tween:Play()
 
-	floatingText(head, distance, plantName, color)
+	floatingText(attachment, distance, plantName, color)
 	Debris:AddItem(model, PLANT_LIFETIME)
+	Debris:AddItem(attachment, PLANT_LIFETIME)
 	return head
 end
 
 -- Joue toute la séquence d'un lancer réussi. Ne bloque pas (s'exécute sur RenderStepped / tweens).
-function Effects.playLanded(root: BasePart, distance: number, plantId: string)
+-- look : direction capturée au relâchement (pas au moment où la réponse arrive).
+function Effects.playLanded(root: BasePart, look: Vector3, distance: number, plantId: string)
 	local plant = Config.Plants[plantId]
 	local rarity = plant and plant.rarity or "common"
 
-	local flat = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
-	local look = if flat.Magnitude > 1e-3 then flat.Unit else Vector3.new(0, 0, 1)
+	local flat = Vector3.new(look.X, 0, look.Z)
+	look = if flat.Magnitude > 1e-3 then flat.Unit else Vector3.new(0, 0, 1)
 	local rootPos = root.Position
 	local floorY = rootPos.Y - 3
 

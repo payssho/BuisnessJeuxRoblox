@@ -1,5 +1,5 @@
 --!strict
--- Contrôle du lancer : maintenir (clic, doigt, gâchette R2 ou bouton tactile) charge une jauge
+-- Contrôle du lancer : maintenir (clic, gâchette R2 ou bouton tactile « Lancer ») charge une jauge
 -- qui fait l'aller-retour 0 → 1 en 1,2 s ; relâcher envoie Remotes.Throw:FireServer(charge).
 -- La réponse Toast "landed" déclenche les effets ; "error" affiche un court message.
 -- Si aucune réponse n'arrive en 3 s (le serveur ignore en silence certains envois), l'état se réinitialise.
@@ -42,6 +42,7 @@ local chargeStart = 0
 local charge = 0
 local activeInput: InputObject? = nil
 local lastFire = -math.huge
+local lastLook = Vector3.new(0, 0, 1) -- direction capturée au relâchement
 local waitToken = 0
 
 local gaugeFrame: Frame
@@ -178,10 +179,12 @@ local function release(input: InputObject?)
 	activeInput = nil
 	gaugeFrame.Visible = false
 
-	if not getRoot() then
+	local root = getRoot()
+	if not root then
 		state = "idle"
 		return
 	end
+	lastLook = root.CFrame.LookVector
 
 	state = "waiting"
 	lastFire = os.clock()
@@ -212,8 +215,15 @@ local function onAction(_name: string, inputState: Enum.UserInputState, input: I
 	elseif inputState == Enum.UserInputState.Cancel then
 		cancelCharge()
 	end
-	-- Pass : la caméra tactile et les autres contrôles continuent de recevoir l'entrée.
+	-- Pass : les autres contrôles continuent de recevoir l'entrée.
 	return Enum.ContextActionResult.Pass
+end
+
+local function resizeTouchButton()
+	local button = ContextActionService:GetButton(ACTION)
+	if button then
+		button.Size = TOUCH_BUTTON_SIZE
+	end
 end
 
 local function onToast(payload: any)
@@ -229,7 +239,7 @@ local function onToast(payload: any)
 		local plantId = payload.plantId
 		local root = getRoot()
 		if root and typeof(distance) == "number" and distance == distance and typeof(plantId) == "string" then
-			Effects.playLanded(root, distance, plantId)
+			Effects.playLanded(root, lastLook, distance, plantId)
 		end
 	elseif payload.kind == "error" then
 		-- Les erreurs d'autres actions (achat, jardin) sont affichées par leurs propres écrans.
@@ -257,15 +267,15 @@ function ThrowController.start()
 		onAction,
 		true,
 		Enum.UserInputType.MouseButton1,
-		Enum.UserInputType.Touch,
 		Enum.KeyCode.ButtonR2
 	)
 	ContextActionService:SetPosition(ACTION, TOUCH_BUTTON_POSITION)
 	ContextActionService:SetTitle(ACTION, "Lancer")
-	local button = ContextActionService:GetButton(ACTION)
-	if button then
-		button.Size = TOUCH_BUTTON_SIZE
-	end
+	resizeTouchButton()
+	-- Le bouton tactile est recréé à chaque réapparition : on réapplique la taille.
+	player.CharacterAdded:Connect(function()
+		task.delay(0.2, resizeTouchButton)
+	end)
 
 	RunService.RenderStepped:Connect(function()
 		if state ~= "charging" then
