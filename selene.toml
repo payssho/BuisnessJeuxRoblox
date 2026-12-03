@@ -1,1 +1,3 @@
 std = "roblox"
+# tests/ tourne sous Lune (requires @lune/*), pas sous Roblox
+exclude = ["tests/*"]

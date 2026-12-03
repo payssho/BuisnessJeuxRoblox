@@ -6,6 +6,8 @@ local fs = require("@lune/fs")
 local process = require("@lune/process")
 
 local ROOT = "tests"
+local SUFFIX = ".spec.luau"
+local EXT = ".luau"
 
 -- Parcourt récursivement et renvoie les chemins relatifs à ROOT, sans extension.
 local function discover(dir: string, prefix: string, out: { string })
@@ -15,8 +17,8 @@ local function discover(dir: string, prefix: string, out: { string })
 		local path = dir .. "/" .. name
 		if fs.isDir(path) then
 			discover(path, prefix .. name .. "/", out)
-		elseif string.sub(name, -11) == ".spec.luau" then
-			table.insert(out, prefix .. string.sub(name, 1, -7))
+		elseif #name >= #SUFFIX and string.sub(name, -#SUFFIX) == SUFFIX then
+			table.insert(out, prefix .. string.sub(name, 1, #name - #EXT))
 		end
 	end
 end
@@ -32,6 +34,12 @@ for _, spec in specs do
 	if not loaded then
 		failed += 1
 		print("✗ (chargement) " .. spec .. ": " .. tostring(suite))
+		continue
+	end
+
+	if type(suite) ~= "table" then
+		failed += 1
+		print("✗ (format) " .. spec .. ": le spec doit renvoyer une table")
 		continue
 	end
 
@@ -54,6 +62,10 @@ for _, spec in specs do
 end
 
 print(string.format("%d passed, %d failed", passed, failed))
+if passed + failed == 0 then
+	print("Aucun test découvert : échec")
+	process.exit(1)
+end
 if failed > 0 then
 	process.exit(1)
 end
