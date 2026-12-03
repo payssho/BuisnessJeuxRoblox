@@ -7,8 +7,10 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Data = require(Shared.Logic.Data)
+local Economy = require(Shared.Logic.Economy)
 local Remotes = require(Shared.Remotes)
 local ProfileStore = require(script.Parent.Parent.Vendor.ProfileStore)
+local Entitlements = require(script.Parent.Entitlements)
 
 type Profile = Data.Profile
 
@@ -38,16 +40,23 @@ local function keyFor(player: Player): string
 	return "Player_" .. player.UserId
 end
 
-local function snapshot(data: Profile): { [string]: any }
+local function snapshot(player: Player, data: Profile): { [string]: any }
 	local out = {}
 	for _, key in SNAPSHOT_KEYS do
 		out[key] = (data :: any)[key]
 	end
+	-- Revenu courant (plantes mûres, boosts compris) : calculé ici pour que le HUD n'ait pas à connaître les passes.
+	local boosts = Entitlements.get(player)
+	out.incomePerSecond = Economy.incomePerSecond(data.garden, os.time(), {
+		coins2x = boosts.coins2x,
+		friend = boosts.friend,
+		group = boosts.group,
+	})
 	return out
 end
 
 local function sendState(player: Player, data: Profile)
-	Remotes.State:FireClient(player, snapshot(data))
+	Remotes.State:FireClient(player, snapshot(player, data))
 end
 
 function DataService.get(player: Player): Profile?
