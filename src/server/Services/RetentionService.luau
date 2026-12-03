@@ -20,6 +20,7 @@ local Remotes = require(Shared.Remotes)
 local DataService = require(script.Parent.DataService)
 local Entitlements = require(script.Parent.Entitlements)
 local Clock = require(script.Parent.Clock)
+local AnalyticsService = require(script.Parent.AnalyticsService)
 
 type Profile = Data.Profile
 
@@ -182,6 +183,7 @@ local function onLoaded(player: Player)
 	if coins > 0 then
 		-- Le client le reçoit via ToastBus (branché en premier) ; dédoublonné avec pendingWelcome.
 		Remotes.Toast:FireClient(player, { kind = "welcomeBack", coins = coins, seconds = seconds })
+		AnalyticsService.logEconomy(player, "Source", coins, data.coins, AnalyticsService.Transaction.Gameplay, "Offline")
 	end
 end
 
@@ -237,6 +239,9 @@ local function onClaimDaily(player: Player)
 		end
 	end)
 	Remotes.Toast:FireClient(player, toast)
+	if toast.coins then
+		AnalyticsService.logEconomy(player, "Source", toast.coins, data.coins, AnalyticsService.Transaction.Gameplay, "Daily")
+	end
 	if bagFull then
 		toastError(player, "bag_full_daily")
 	end
@@ -266,11 +271,14 @@ local function onClaimQuest(player: Player, rawIndex: any)
 		toastError(player, "quest_not_ready")
 		return
 	end
+	local reward = 0
 	DataService.update(player, function(profile)
 		local q = (profile.quests :: { Quests.Quest })[rawIndex]
 		q.claimed = true
-		profile.coins += math.floor(q.reward)
+		reward = math.floor(q.reward)
+		profile.coins += reward
 	end)
+	AnalyticsService.logEconomy(player, "Source", reward, data.coins, AnalyticsService.Transaction.Gameplay, "Quest")
 end
 
 local function onRedeemCode(player: Player, rawCode: any)
@@ -304,6 +312,7 @@ local function onRedeemCode(player: Player, rawCode: any)
 		profile.coins += amount
 	end)
 	Remotes.Toast:FireClient(player, { kind = "code", ok = true, reward = amount })
+	AnalyticsService.logEconomy(player, "Source", amount, data.coins, AnalyticsService.Transaction.Gameplay, "Code")
 end
 
 ----------------------------------------------------------------------------------------------------

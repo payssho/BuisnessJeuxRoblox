@@ -253,6 +253,11 @@ local function onToast(payload: any)
 	end
 end
 
+-- Bouton tactile « Lancer » (nil sans écran tactile ou avant sa création) : l'accueil s'y aligne.
+function ThrowController.getTouchButton(): ImageButton?
+	return ContextActionService:GetButton(ACTION) :: any
+end
+
 local started = false
 
 function ThrowController.start()

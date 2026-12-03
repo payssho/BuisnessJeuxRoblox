@@ -20,6 +20,7 @@ local DailyUI = require(script.Parent.DailyUI)
 local QuestsUI = require(script.Parent.QuestsUI)
 local Shop = require(script.Parent.Shop)
 local WelcomeBack = require(script.Parent.WelcomeBack)
+local Onboarding = require(script.Parent.Onboarding)
 
 local App = {}
 
@@ -104,6 +105,7 @@ function App.start()
 	Shop.build()
 	Toasts.build(root)
 	WelcomeBack.build(root)
+	Onboarding.start() -- après Hud (bouton Sac), avant Store.start (premier état)
 
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	moveChatWindow()

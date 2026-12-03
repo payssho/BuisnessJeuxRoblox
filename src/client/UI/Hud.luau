@@ -155,6 +155,11 @@ local function menuButton(parent: Instance, order: number, text: string, panelId
 	return button
 end
 
+-- Bouton « Sac » (l'accueil le fait briller jusqu'à la première plantation).
+function Hud.bagButton(): TextButton?
+	return bagButton
+end
+
 function Hud.build(parent: Instance)
 	local column = Instance.new("Frame")
 	column.Name = "HudColumn"

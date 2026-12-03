@@ -12,6 +12,7 @@ local Remotes = require(Shared.Remotes)
 local DataService = require(script.Parent.DataService)
 local Entitlements = require(script.Parent.Entitlements)
 local RetentionService = require(script.Parent.RetentionService)
+local AnalyticsService = require(script.Parent.AnalyticsService)
 
 local INCOME_TICK = 1 -- secondes
 local STATE_PUSH_EVERY = 5 -- secondes entre deux envois d'état dus au revenu
@@ -63,11 +64,13 @@ local function onPlant(player: Player, bagIndex: any)
 		return
 	end
 
+	local planted = false
 	DataService.update(player, function(data)
 		local plantId = table.remove(data.bag, bagIndex)
 		if plantId == nil then
 			return
 		end
+		planted = true
 		local now = os.time()
 		table.insert(data.garden, {
 			id = plantId,
@@ -79,6 +82,9 @@ local function onPlant(player: Player, bagIndex: any)
 			RetentionService.track(player, "plantRare", 1)
 		end
 	end)
+	if planted then
+		AnalyticsService.logFunnel(player, 4)
+	end
 end
 
 local function creditPlayer(player: Player, elapsed: number, now: number, clock: number)
@@ -98,6 +104,7 @@ local function creditPlayer(player: Player, elapsed: number, now: number, clock:
 	if whole > 0 then
 		data.coins += whole
 		RetentionService.track(player, "earn", whole)
+		AnalyticsService.addIncome(player, whole, data.coins)
 		local last = lastPush[player]
 		if last == nil or clock - last >= STATE_PUSH_EVERY then
 			lastPush[player] = clock

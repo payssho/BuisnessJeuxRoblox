@@ -22,6 +22,7 @@ local DataService = require(script.Parent.DataService)
 local Entitlements = require(script.Parent.Entitlements)
 local ThrowService = require(script.Parent.ThrowService)
 local WeatherService = require(script.Parent.WeatherService)
+local AnalyticsService = require(script.Parent.AnalyticsService)
 
 type Profile = Data.Profile
 -- Résumé envoyé au client dans le Toast "purchase".
@@ -195,6 +196,9 @@ local function processReceipt(receiptInfo: { [string]: any }): Enum.ProductPurch
 
 	DataService.save(player)
 	afterGrant(player, key)
+	if summary and type(summary.coins) == "number" then
+		AnalyticsService.logEconomy(player, "Source", summary.coins, profile.coins, AnalyticsService.Transaction.IAP, key)
+	end
 	local payload: Summary = summary or {}
 	payload.kind = "purchase"
 	payload.key = key

@@ -13,6 +13,7 @@ local Remotes = require(Shared.Remotes)
 local DataService = require(script.Parent.DataService)
 local Entitlements = require(script.Parent.Entitlements)
 local RetentionService = require(script.Parent.RetentionService)
+local AnalyticsService = require(script.Parent.AnalyticsService)
 
 local ThrowService = {}
 
@@ -59,6 +60,10 @@ function ThrowService.performThrow(player: Player, charge: number): (boolean, st
 		RetentionService.track(player, "throw", 1)
 		RetentionService.track(player, "harvest", 1)
 	end)
+
+	-- La plante va au sac dès le lancer : premier lancer et première récolte arrivent ensemble.
+	AnalyticsService.logFunnel(player, 2)
+	AnalyticsService.logFunnel(player, 3)
 
 	Remotes.Toast:FireClient(player, { kind = "landed", distance = distance, plantId = plantId })
 	return true, nil

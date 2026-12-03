@@ -8,6 +8,7 @@ local Config = require(Shared.Logic.Config)
 local Economy = require(Shared.Logic.Economy)
 local Remotes = require(Shared.Remotes)
 local DataService = require(script.Parent.DataService)
+local AnalyticsService = require(script.Parent.AnalyticsService)
 
 local SLOTS_PER_PURCHASE = 2
 
@@ -31,6 +32,8 @@ local function onBuyStrength(player: Player)
 		data.coins -= cost
 		data.strengthLevel += 1
 	end)
+	AnalyticsService.logEconomy(player, "Sink", cost, profile.coins, AnalyticsService.Transaction.Shop, "Strength")
+	AnalyticsService.logFunnel(player, 5)
 end
 
 local function onBuySlot(player: Player)
@@ -52,6 +55,8 @@ local function onBuySlot(player: Player)
 		data.coins -= cost
 		data.slots = math.min(data.slots + SLOTS_PER_PURCHASE, Config.MAX_SLOTS)
 	end)
+	AnalyticsService.logEconomy(player, "Sink", cost, profile.coins, AnalyticsService.Transaction.Shop, "Slot")
+	AnalyticsService.logFunnel(player, 5)
 end
 
 local started = false

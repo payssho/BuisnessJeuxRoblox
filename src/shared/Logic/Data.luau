@@ -21,6 +21,7 @@ export type Profile = {
 	codes: { [string]: boolean },
 	maxDistance: number,
 	firstJoin: number,
+	onboarding: { step: number },
 }
 
 local Data = {}
@@ -44,6 +45,7 @@ function Data.template(): Profile
 		codes = {},
 		maxDistance = 0,
 		firstJoin = 0, -- horodatage unix de la première connexion (posé au premier chargement)
+		onboarding = { step = 0 }, -- dernière étape validée de l'entonnoir d'accueil (Logic/Onboarding)
 	}
 end
 

@@ -122,6 +122,11 @@ Labels.Quests = {
 	empty = "Les quêtes arrivent…",
 }
 
+-- Accueil : seul texte, facultatif (la main mime le geste).
+Labels.Onboarding = {
+	hint = "Maintiens puis relâche",
+}
+
 Labels.Welcome = {
 	title = "Bon retour !",
 	body = "Pendant ton absence, tes plantes ont produit %s pièces",
