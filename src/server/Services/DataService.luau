@@ -32,6 +32,7 @@ local SNAPSHOT_KEYS = {
 
 local DataService = {}
 DataService.onLoaded = Instance.new("BindableEvent") -- (player, profile.Data)
+DataService.changed = Instance.new("BindableEvent") -- (player) après chaque DataService.update
 
 local store = ProfileStore.New(STORE_NAME, Data.template())
 local profiles: { [Player]: any } = {}
@@ -75,6 +76,7 @@ function DataService.update(player: Player, fn: (Profile) -> ())
 	end
 	fn(data)
 	sendState(player, data)
+	DataService.changed:Fire(player)
 end
 
 -- Renvoie l'état filtré au joueur sans rien modifier (ex. après des crédits de revenu groupés).

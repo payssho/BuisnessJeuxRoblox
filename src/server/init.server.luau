@@ -1,14 +1,22 @@
 -- Point d'entrée serveur : démarre les services.
 
+local WorldBuilder = require(script.World.WorldBuilder)
+local WeatherVisuals = require(script.World.WeatherVisuals)
 local DataService = require(script.Services.DataService)
 local ThrowService = require(script.Services.ThrowService)
 local GardenService = require(script.Services.GardenService)
 local WeatherService = require(script.Services.WeatherService)
 local UpgradeService = require(script.Services.UpgradeService)
+local PlotService = require(script.Services.PlotService)
 
 DataService.onLoaded.Event:Connect(function(player: Player, data)
 	print(`Profil chargé : {player.Name} ({data.coins} pièces)`)
 end)
+
+-- La carte d'abord : PlotService a besoin des parcelles, et elles doivent exister avant les premiers profils.
+WorldBuilder.build()
+PlotService.start()
+WeatherVisuals.start()
 
 DataService.start()
 ThrowService.start()
