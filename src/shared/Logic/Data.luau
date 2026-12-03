@@ -20,6 +20,7 @@ export type Profile = {
 	stats: { throws: number, harvests: number },
 	codes: { [string]: boolean },
 	maxDistance: number,
+	firstJoin: number,
 }
 
 local Data = {}
@@ -42,6 +43,7 @@ function Data.template(): Profile
 		stats = { throws = 0, harvests = 0 },
 		codes = {},
 		maxDistance = 0,
+		firstJoin = 0, -- horodatage unix de la première connexion (posé au premier chargement)
 	}
 end
 

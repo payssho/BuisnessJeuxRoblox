@@ -3,7 +3,9 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Remotes = require(ReplicatedStorage:WaitForChild("Shared").Remotes)
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Remotes = require(Shared.Remotes)
+local Config = require(Shared.Logic.Config)
 
 export type PlantState = { id: string, mutations: { string }, plantedAt: number, readyAt: number }
 export type State = {
@@ -14,6 +16,8 @@ export type State = {
 	garden: { PlantState },
 	maxDistance: number,
 	incomePerSecond: number,
+	slotBonus: number, -- cases du pass « +6 cases » (0 sans le pass)
+	passes: { [string]: boolean }, -- passes possédés
 	[string]: any,
 }
 
@@ -28,6 +32,11 @@ function Store.get(): State?
 end
 
 -- fn est appelée à chaque nouvel état, et tout de suite si un état est déjà connu.
+-- Cases utilisables : achetées + bonus du pass, plafonnées comme côté serveur.
+function Store.totalSlots(state: State): number
+	return math.min(state.slots + state.slotBonus, Config.MAX_TOTAL_SLOTS)
+end
+
 function Store.subscribe(fn: (State) -> ())
 	table.insert(listeners, fn)
 	if current then
@@ -58,6 +67,12 @@ function Store.start()
 		end
 		if type(payload.maxDistance) ~= "number" then
 			payload.maxDistance = 0
+		end
+		if type(payload.slotBonus) ~= "number" then
+			payload.slotBonus = 0
+		end
+		if typeof(payload.passes) ~= "table" then
+			payload.passes = {}
 		end
 		current = payload :: State
 		for _, fn in listeners do

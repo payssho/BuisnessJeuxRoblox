@@ -55,6 +55,12 @@ function Economy.slotCost(slotNumber: number): number
 	return math.floor(100 * 3 ^ (slotNumber - 7))
 end
 
+-- Pièces d'un pack Robux : au moins `floor`, sinon `seconds` de revenu courant (arrondi bas).
+function Economy.packCoins(floor: number, seconds: number, incomePerSecond: number): number
+	local income = if incomePerSecond == incomePerSecond and incomePerSecond > 0 then incomePerSecond else 0
+	return math.max(floor, math.floor(income * seconds))
+end
+
 function Economy.luck(boosts: LuckBoosts, now: number): number
 	local luck = 1
 	if boosts.vip then

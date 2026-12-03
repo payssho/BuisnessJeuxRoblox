@@ -42,7 +42,7 @@ local awaitToken = 0
 local AWAIT_TIMEOUT = 2
 
 local function freeSlots(state: Store.State): number
-	return state.slots - #state.garden
+	return Store.totalSlots(state) - #state.garden
 end
 
 local function refreshButtons(state: Store.State)

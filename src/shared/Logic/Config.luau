@@ -82,4 +82,69 @@ Config.GROUP_ID = 0
 -- Ex. 86400 = on est « demain » ; 3 * 3600 = 3 h d'absence simulée à la connexion.
 Config.DEBUG_TIME_OFFSET = 0
 
+-- Pass « +6 cases » : cases en plus de profile.slots (jamais sauvegardées), plafond total.
+Config.PASS_SLOT_BONUS = 6
+Config.MAX_TOTAL_SLOTS = Config.MAX_SLOTS + Config.PASS_SLOT_BONUS -- 30 emplacements construits par parcelle
+
+-- Pass « Lancer auto » : un lancer à cette charge toutes les AUTO_THROW_PERIOD secondes.
+Config.AUTO_THROW_PERIOD = 2
+Config.AUTO_THROW_CHARGE = 0.8
+
+-- Pack de départ proposé pendant les STARTER_OFFER_DAYS premiers jours (depuis profile.firstJoin).
+Config.STARTER_OFFER_DAYS = 3
+
+-- Achats Robux. Ids à remplir depuis le Creator Dashboard (Jalon 7) : 0 = pas encore créé (bouton « Bientôt »).
+-- Prices : prix en Robux affichés si GetProductInfo est indisponible. Aucun achat ne bloque la progression.
+Config.Monetization = {
+	Passes = {
+		coins2x = 0,
+		strength2x = 0,
+		autoThrow = 0,
+		slots6 = 0,
+		vip = 0,
+		superLuck = 0,
+	},
+	Products = {
+		starter = 0,
+		luck15 = 0,
+		instantGrow = 0,
+		forceWeather = 0,
+		coins25 = 0,
+		coins99 = 0,
+		coins299 = 0,
+		coins999 = 0,
+		mysterySeed = 0,
+	},
+	Prices = {
+		coins2x = 99,
+		strength2x = 149,
+		autoThrow = 199,
+		slots6 = 249,
+		vip = 399,
+		superLuck = 1199,
+		starter = 49,
+		luck15 = 39,
+		instantGrow = 19,
+		forceWeather = 99,
+		coins25 = 25,
+		coins99 = 99,
+		coins299 = 299,
+		coins999 = 999,
+		mysterySeed = 29,
+	},
+	-- Packs de pièces : max(floor, revenu/s × seconds).
+	CoinPacks = {
+		coins25 = { floor = 250, seconds = 300 },
+		coins99 = { floor = 1200, seconds = 1500 },
+		coins299 = { floor = 4000, seconds = 5400 },
+		coins999 = { floor = 15000, seconds = 21600 },
+	},
+	STARTER_COINS_FLOOR = 500,
+	STARTER_COINS_SECONDS = 600,
+	STARTER_LUCK_SECONDS = 1800,
+	LUCK_BOOST_SECONDS = 900,
+	MYSTERY_LUCK_MULT = 2,
+	MYSTERY_FALLBACK_SECONDS = 600, -- sac plein : revenu de la plante × 600 en pièces
+}
+
 return Config

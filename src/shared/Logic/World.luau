@@ -26,11 +26,12 @@ local World = {}
 
 World.PLOT_COUNT = 6
 World.PAD_COLUMNS = 6 -- le long de X
-World.PAD_ROWS = 4 -- le long de Z
-World.PAD_SPACING = 5
+World.PAD_ROWS = 5 -- le long de Z (30 emplacements : 24 achetables + 6 du pass « +6 cases »)
+World.PAD_SPACING = 5 -- le long de X
+World.PAD_SPACING_Z = 4.5 -- plus serré en Z pour que 5 rangées tiennent entre deux parcelles (27 studs)
 World.PAD_SIZE = 4
 World.PLOT_SIZE_X = World.PAD_COLUMNS * World.PAD_SPACING + 4 -- 34
-World.PLOT_SIZE_Z = World.PAD_ROWS * World.PAD_SPACING + 4 -- 24
+World.PLOT_SIZE_Z = World.PAD_ROWS * World.PAD_SPACING_Z + 4 -- 26,5
 World.PLOT_CENTER_X = 30 -- distance au couloir central
 World.PLOT_ROWS_Z = { -15, -42, -69 } -- 3 parcelles par côté, derrière le spawn
 World.COIN_WINDOW = 5 -- secondes entre deux bulles « +N »
@@ -69,16 +70,15 @@ function World.plotCenter(index: number): XZ
 	return { x = side * World.PLOT_CENTER_X, z = World.PLOT_ROWS_Z[row] }
 end
 
--- Décalage de l'emplacement `slot` (1..24) par rapport au centre de sa parcelle.
+-- Décalage de l'emplacement `slot` (1..30) par rapport au centre de sa parcelle.
 -- Rangée 1 côté couloir de lancer (+Z), colonnes de -X vers +X.
 function World.padOffset(slot: number): XZ
-	assert(slot >= 1 and slot <= Config.MAX_SLOTS and slot % 1 == 0, "emplacement invalide")
+	assert(slot >= 1 and slot <= Config.MAX_TOTAL_SLOTS and slot % 1 == 0, "emplacement invalide")
 	local col = (slot - 1) % World.PAD_COLUMNS
 	local row = (slot - 1) // World.PAD_COLUMNS
-	local s = World.PAD_SPACING
 	return {
-		x = (col - (World.PAD_COLUMNS - 1) / 2) * s,
-		z = ((World.PAD_ROWS - 1) / 2 - row) * s,
+		x = (col - (World.PAD_COLUMNS - 1) / 2) * World.PAD_SPACING,
+		z = ((World.PAD_ROWS - 1) / 2 - row) * World.PAD_SPACING_Z,
 	}
 end
 

@@ -83,6 +83,7 @@ local function render(state: Store.State)
 	local slots = state.slots
 	slotsCard.title.Text = "Cases du jardin"
 	slotsCard.line1.Text = `Cases : {slots} / {Config.MAX_SLOTS}`
+		.. (if state.slotBonus > 0 then ` · +{state.slotBonus} du pass` else "")
 	if slots >= Config.MAX_SLOTS then
 		slotsCard.line2.Text = "Toutes les cases sont débloquées"
 		slotsCard.button.Text = "Maximum atteint"

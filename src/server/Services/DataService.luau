@@ -9,6 +9,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Data = require(Shared.Logic.Data)
 local Economy = require(Shared.Logic.Economy)
 local Daily = require(Shared.Logic.Daily)
+local Config = require(Shared.Logic.Config)
 local Remotes = require(Shared.Remotes)
 local ProfileStore = require(script.Parent.Parent.Vendor.ProfileStore)
 local Entitlements = require(script.Parent.Entitlements)
@@ -60,6 +61,15 @@ local function snapshot(player: Player, data: Profile): { [string]: any }
 	})
 	-- Quotidien disponible ? (même horloge que RetentionService, décalable dans Studio)
 	out.dailyStatus = Daily.status(data.daily, Clock.now())
+	-- Boutique : passes possédés, cases du pass (profile.slots reste la valeur sauvegardée), lancer auto,
+	-- offre du pack de départ (jamais acheté et moins de STARTER_OFFER_DAYS jours depuis la première connexion).
+	out.passes = Entitlements.passes(player)
+	out.slotBonus = Entitlements.slotBonus(player)
+	out.autoThrowOn = Entitlements.flag(player, "autoOn")
+	out.luckBoostUntil = data.luckBoostUntil
+	out.serverTime = os.time()
+	out.starterOffer = data.starterPackBought ~= true
+		and (data.firstJoin == 0 or Clock.now() - data.firstJoin < Config.STARTER_OFFER_DAYS * 86400)
 	return out
 end
 
@@ -87,14 +97,24 @@ function DataService.get(player: Player): Profile?
 end
 
 -- Applique fn au profil puis renvoie l'état filtré au joueur. Sans effet si le profil n'est pas chargé.
-function DataService.update(player: Player, fn: (Profile) -> ())
+-- Renvoie true si fn a été appliquée (les erreurs de fn remontent à l'appelant).
+function DataService.update(player: Player, fn: (Profile) -> ()): boolean
 	local data = DataService.get(player)
 	if not data then
-		return
+		return false
 	end
 	fn(data)
 	sendState(player, data)
 	DataService.changed:Fire(player)
+	return true
+end
+
+-- Demande une sauvegarde immédiate (en tâche de fond), ex. juste après un achat Robux.
+function DataService.save(player: Player)
+	local profile = profiles[player]
+	if profile and profile:IsActive() then
+		profile:Save()
+	end
 end
 
 -- Renvoie l'état filtré au joueur sans rien modifier (ex. après des crédits de revenu groupés).
@@ -135,6 +155,9 @@ local function loadProfile(player: Player)
 
 	profile:AddUserId(player.UserId)
 	profile.Data = Data.reconcile(profile.Data)
+	if profile.Data.firstJoin == 0 then
+		profile.Data.firstJoin = os.time()
+	end
 
 	-- Horodate aussi chaque sauvegarde automatique : après un plantage du serveur, le temps passé en
 	-- ligne n'est pas repayé comme revenu hors-ligne à la connexion suivante.

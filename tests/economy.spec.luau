@@ -52,4 +52,11 @@ return {
 		expect(Economy.luck({ vip = true, superLuck = false, luckBoostUntil = 100 }, 50)):toBeCloseTo(2.4)
 		expect(Economy.luck({ vip = false, superLuck = false, luckBoostUntil = 50 }, 50)):toBe(1)
 	end,
+	["packCoins : plancher ou revenu × secondes"] = function()
+		expect(Economy.packCoins(250, 300, 0)):toBe(250)
+		expect(Economy.packCoins(250, 300, 10)):toBe(3000)
+		expect(Economy.packCoins(1200, 1500, 0.5)):toBe(1200)
+		expect(Economy.packCoins(15000, 21600, 1.5)):toBe(32400)
+		expect(Economy.packCoins(500, 600, 0 / 0)):toBe(500)
+	end,
 }

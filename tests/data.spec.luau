@@ -86,4 +86,10 @@ return {
 		local p = Data.reconcile(saved)
 		expect(p.stats.throws):toBe(0)
 	end,
+	["firstJoin : 0 par défaut, complété sur une vieille sauvegarde"] = function()
+		expect(Data.template().firstJoin):toBe(0)
+		local p = Data.reconcile({ coins = 5 } :: any)
+		expect(p.firstJoin):toBe(0)
+		expect(Data.reconcile({ firstJoin = 123 } :: any).firstJoin):toBe(123)
+	end,
 }

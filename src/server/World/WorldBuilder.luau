@@ -517,7 +517,7 @@ local function buildPlot(parent: Instance, index: number): Model
 	local pads = Instance.new("Folder")
 	pads.Name = "Pads"
 	pads.Parent = model
-	for slot = 1, Config.MAX_SLOTS do
+	for slot = 1, Config.MAX_TOTAL_SLOTS do
 		local o = World.padOffset(slot)
 		local pad = makePart(pads, {
 			name = "Pad" .. slot,

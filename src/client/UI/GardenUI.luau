@@ -110,7 +110,7 @@ local function buildRow(index: number, plant: Store.PlantState)
 end
 
 local function render(state: Store.State)
-	local used, total = #state.garden, state.slots
+	local used, total = #state.garden, Store.totalSlots(state)
 	panel.title.Text = `Jardin ({used}/{total})`
 	local free = math.max(0, total - used)
 	summary.Text = `Revenu : +{Format.number(state.incomePerSecond)}/s · `

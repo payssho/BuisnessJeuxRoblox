@@ -1,6 +1,8 @@
 --!strict
 -- HUD en haut à gauche : pièces, revenu/s, portée max, météo ; boutons Sac / Jardin / Améliorer,
--- puis Quêtes / Cadeau (Cadeau en doré quand le cadeau du jour est disponible).
+-- puis Quêtes / Cadeau / Boutique (Cadeau en doré quand le cadeau du jour est disponible, Boutique
+-- toujours dorée). Badge « VIP » sur le cadre des stats si le pass est possédé ; bouton « Auto : ON/OFF »
+-- sous le menu, visible seulement avec le pass Lancer auto (état gardé par le serveur).
 -- Quand les pièces augmentent, un « +N » s'envole à côté du compteur.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -8,6 +10,7 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Format = require(Shared.Logic.Format)
+local Remotes = require(Shared.Remotes)
 local Throw = require(Shared.Logic.Throw)
 local Theme = require(script.Parent.Theme)
 local Labels = require(script.Parent.Labels)
@@ -28,6 +31,9 @@ local weatherLabel: TextLabel
 local weatherDot: Frame
 local bagButton: TextButton
 local dailyButton: TextButton
+local shopButton: TextButton
+local autoButton: TextButton
+local vipBadge: Frame
 local dailyReady = false
 local menuButtons: { TextButton } = {}
 local popupLayer: Frame
@@ -97,6 +103,7 @@ local function refreshMenuColors()
 		button.BackgroundColor3 = if active
 			then Theme.Colors.primary
 			elseif button == dailyButton and dailyReady then Theme.Colors.coin
+			elseif button == shopButton then Theme.Colors.coin
 			else Theme.Colors.panelLight
 	end
 end
@@ -109,6 +116,12 @@ local function render(state: Store.State)
 	local status = state.dailyStatus
 	dailyReady = typeof(status) == "table" and status.canClaim == true
 	refreshMenuColors()
+	local passes = state.passes
+	vipBadge.Visible = passes.vip == true
+	autoButton.Visible = passes.autoThrow == true
+	local autoOn = state.autoThrowOn == true
+	autoButton.Text = string.format(Labels.Shop.auto, if autoOn then Labels.Shop.on else Labels.Shop.off)
+	autoButton.BackgroundColor3 = if autoOn then Theme.Colors.primary else Theme.Colors.panelLight
 	if lastCoins ~= nil and state.coins > lastCoins then
 		popCoins(state.coins - lastCoins)
 	end
@@ -202,11 +215,54 @@ function Hud.build(parent: Instance)
 		menuButton(menu, 1, "Sac", "bag"),
 		menuButton(menu, 2, "Jardin", "garden"),
 		menuButton(menu, 3, "Améliorer", "upgrades"),
-		menuButton(menu2, 1, Labels.Menu.quests, "quests", 2),
-		menuButton(menu2, 2, Labels.Menu.daily, "daily", 2),
+		menuButton(menu2, 1, Labels.Menu.quests, "quests"),
+		menuButton(menu2, 2, Labels.Menu.daily, "daily"),
+		menuButton(menu2, 3, Labels.Menu.shop, "shop"),
 	}
 	bagButton = menuButtons[1]
 	dailyButton = menuButtons[5]
+	shopButton = menuButtons[6]
+	shopButton.BackgroundColor3 = Theme.Colors.coin
+
+	-- Lancer auto (pass) : bascule côté serveur, l'état revient dans le prochain instantané.
+	autoButton = Theme.button({
+		name = "AutoThrow",
+		text = string.format(Labels.Shop.auto, Labels.Shop.off),
+		width = WIDTH,
+		textSize = 20,
+		color = Theme.Colors.panelLight,
+		parent = column,
+	})
+	autoButton.LayoutOrder = 4
+	autoButton.Visible = false
+	Theme.onClick(autoButton, function()
+		Remotes.ToggleAuto:FireServer()
+	end)
+
+	-- Badge VIP à droite de la ligne des pièces (hors de la liste du cadre des stats).
+	vipBadge = Instance.new("Frame")
+	vipBadge.Name = "VipBadge"
+	vipBadge.AnchorPoint = Vector2.new(1, 0.5)
+	vipBadge.Position = UDim2.new(1, 0, 0.5, 0)
+	vipBadge.Size = UDim2.fromOffset(56, 26)
+	vipBadge.BackgroundColor3 = Theme.Colors.coin
+	vipBadge.Visible = false
+	vipBadge.ZIndex = 2
+	Theme.corner(vipBadge, UDim.new(0, 8))
+	Theme.stroke(vipBadge, 2, 0.3)
+	vipBadge.Parent = coinsLabel.Parent
+	local vipText = Theme.label({
+		name = "Text",
+		text = Labels.Shop.vip,
+		size = UDim2.fromScale(1, 1),
+		font = Theme.Font,
+		textSize = 18,
+		align = Enum.TextXAlignment.Center,
+		color = Theme.Colors.panel,
+		parent = vipBadge,
+	})
+	vipText.TextStrokeTransparency = 1
+	vipText.ZIndex = 2
 
 	-- Bouton du panneau ouvert mis en évidence.
 	Panels.onChanged(function()

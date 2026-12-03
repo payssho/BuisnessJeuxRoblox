@@ -89,4 +89,36 @@ return {
 		expect(Config.WEATHER_PERIOD):toBe(600)
 		expect(Config.MAX_PLANTS_PER_SERVER):toBe(300)
 	end,
+	["Monetization : ids, prix et packs"] = function()
+		local M = Config.Monetization
+		local passes = { "coins2x", "strength2x", "autoThrow", "slots6", "vip", "superLuck" }
+		local products =
+			{ "starter", "luck15", "instantGrow", "forceWeather", "coins25", "coins99", "coins299", "coins999", "mysterySeed" }
+		for _, key in passes do
+			expect(type(M.Passes[key])):toBe("number")
+			expect(type(M.Prices[key])):toBe("number")
+		end
+		for _, key in products do
+			expect(type(M.Products[key])):toBe("number")
+			expect(type(M.Prices[key])):toBe("number")
+		end
+		expect(M.Prices.coins2x):toBe(99)
+		expect(M.Prices.strength2x):toBe(149)
+		expect(M.Prices.autoThrow):toBe(199)
+		expect(M.Prices.slots6):toBe(249)
+		expect(M.Prices.vip):toBe(399)
+		expect(M.Prices.superLuck):toBe(1199)
+		expect(M.Prices.starter):toBe(49)
+		expect(M.Prices.luck15):toBe(39)
+		expect(M.Prices.instantGrow):toBe(19)
+		expect(M.Prices.forceWeather):toBe(99)
+		expect(M.Prices.coins25):toBe(25)
+		expect(M.Prices.coins99):toBe(99)
+		expect(M.Prices.coins299):toBe(299)
+		expect(M.Prices.coins999):toBe(999)
+		expect(M.Prices.mysterySeed):toBe(29)
+		expect(M.CoinPacks.coins999.floor):toBe(15000)
+		expect(M.CoinPacks.coins999.seconds):toBe(21600)
+		expect(Config.MAX_TOTAL_SLOTS):toBe(30)
+	end,
 }

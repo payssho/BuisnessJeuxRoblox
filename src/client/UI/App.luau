@@ -18,6 +18,7 @@ local Upgrades = require(script.Parent.Upgrades)
 local Toasts = require(script.Parent.Toasts)
 local DailyUI = require(script.Parent.DailyUI)
 local QuestsUI = require(script.Parent.QuestsUI)
+local Shop = require(script.Parent.Shop)
 local WelcomeBack = require(script.Parent.WelcomeBack)
 
 local App = {}
@@ -100,6 +101,7 @@ function App.start()
 	Upgrades.build()
 	QuestsUI.build()
 	DailyUI.build()
+	Shop.build()
 	Toasts.build(root)
 	WelcomeBack.build(root)
 

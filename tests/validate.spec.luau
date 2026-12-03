@@ -76,4 +76,21 @@ return {
 		local ok = Validate.canHarvest(profile(bag, {}, 6))
 		expect(ok):toBe(true)
 	end,
+	["canPlant avec bonus de cases (pass +6)"] = function()
+		local garden = {}
+		for i = 1, 6 do
+			garden[i] = {}
+		end
+		local ok1, reason1 = Validate.canPlant(profile({ "a" }, garden, 6), 1)
+		expect(ok1):toBe(false)
+		expect(reason1):toBe("garden_full")
+		local ok2 = Validate.canPlant(profile({ "a" }, garden, 6), 1, 6)
+		expect(ok2):toBe(true)
+	end,
+	["effectiveSlots plafonné à 30"] = function()
+		expect(Validate.effectiveSlots(24, 6)):toBe(30)
+		expect(Validate.effectiveSlots(24, 0)):toBe(24)
+		expect(Validate.effectiveSlots(10)):toBe(10)
+		expect(Validate.effectiveSlots(30, 6)):toBe(30)
+	end,
 }

@@ -24,7 +24,12 @@ function Validate.cooldown(lastThrow: number, now: number): boolean
 	return now - lastThrow >= Config.THROW_COOLDOWN
 end
 
-function Validate.canPlant(profile: Profile, bagIndex: any): (boolean, string?)
+-- Cases utilisables : profile.slots + bonus du pass (non sauvegardé), plafonné à MAX_TOTAL_SLOTS.
+function Validate.effectiveSlots(slots: number, slotBonus: number?): number
+	return math.min(slots + (slotBonus or 0), Config.MAX_TOTAL_SLOTS)
+end
+
+function Validate.canPlant(profile: Profile, bagIndex: any, slotBonus: number?): (boolean, string?)
 	if
 		type(bagIndex) ~= "number"
 		or bagIndex ~= bagIndex
@@ -34,7 +39,7 @@ function Validate.canPlant(profile: Profile, bagIndex: any): (boolean, string?)
 	then
 		return false, "no_item"
 	end
-	if #profile.garden >= profile.slots then
+	if #profile.garden >= Validate.effectiveSlots(profile.slots, slotBonus) then
 		return false, "garden_full"
 	end
 	return true, nil

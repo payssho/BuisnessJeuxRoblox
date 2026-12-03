@@ -53,7 +53,7 @@ local function onPlant(player: Player, bagIndex: any)
 		return
 	end
 
-	local ok, reason = Validate.canPlant(profile, bagIndex)
+	local ok, reason = Validate.canPlant(profile, bagIndex, Entitlements.slotBonus(player))
 	if not ok then
 		Remotes.Toast:FireClient(player, { kind = "error", reason = reason })
 		return

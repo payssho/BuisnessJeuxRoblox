@@ -30,6 +30,7 @@ Labels.Error = {
 	quest_claimed = "Récompense déjà réclamée",
 	daily_claimed = "Cadeau déjà récupéré",
 	bag_full_daily = "Sac plein : pièces à la place",
+	bag_full_auto = "Sac plein : lancer auto en pause",
 } :: { [string]: string }
 
 -- Réponses à un code promo refusé.
@@ -51,6 +52,49 @@ Labels.Quest = {
 Labels.Menu = {
 	quests = "Quêtes",
 	daily = "Cadeau",
+	shop = "Boutique",
+}
+
+-- Boutique : nom et effet de chaque pass / produit (clés de Config.Monetization).
+Labels.Shop = {
+	title = "Boutique",
+	tabs = { passes = "Passes", boosts = "Boosts", coins = "Pièces" },
+	buy = "Acheter",
+	owned = "Possédé",
+	soon = "Bientôt",
+	price = "R$ %s",
+	offerTag = "Offre de départ",
+	luckActive = "Chance x2 active : encore %s",
+	coinsAmount = "+%s pièces",
+	auto = "Auto : %s",
+	on = "ON",
+	off = "OFF",
+	vip = "VIP",
+	items = {
+		coins2x = { name = "x2 Pièces", effect = "Tes plantes rapportent deux fois plus, pour toujours" },
+		strength2x = { name = "x2 Force", effect = "Tes lancers vont deux fois plus loin" },
+		autoThrow = { name = "Lancer auto", effect = "Un lancer automatique toutes les 2 s (bouton Auto)" },
+		slots6 = { name = "+6 cases", effect = "6 cases de jardin en plus (jusqu'à 30)" },
+		vip = { name = "VIP", effect = "+20 % de chance de rareté et badge VIP" },
+		superLuck = { name = "Super Chance", effect = "Chance de rareté x2, pour toujours" },
+		starter = { name = "Pack de départ", effect = "Pièces, une graine épique et 30 min de chance x2" },
+		luck15 = { name = "Boost chance 15 min", effect = "Chance de rareté x2 pendant 15 min (cumulable)" },
+		instantGrow = { name = "Pousse instantanée", effect = "Toutes les plantes du jardin mûrissent tout de suite" },
+		forceWeather = { name = "Météo forcée", effect = "Un orage pour tout le serveur, ton nom affiché" },
+		mysterySeed = { name = "Graine mystère", effect = "Une graine de ta zone, tirée avec une chance x2" },
+		coins25 = { name = "Bourse de pièces", effect = "Au moins 5 min de revenu" },
+		coins99 = { name = "Sac de pièces", effect = "Au moins 25 min de revenu" },
+		coins299 = { name = "Coffre de pièces", effect = "Au moins 1 h 30 de revenu" },
+		coins999 = { name = "Trésor de pièces", effect = "Au moins 6 h de revenu" },
+	} :: { [string]: { name: string, effect: string } },
+	-- Toast « purchase » (merci !).
+	thanks = "Merci ! %s",
+	gotPass = "Pass activé : %s",
+	gotCoins = "+%s pièces",
+	gotSeed = "%s ajoutée au sac",
+	gotLuck = "Chance x2 pendant %s",
+	gotGrow = "%d plante(s) mûres",
+	gotWeather = "Orage lancé !",
 }
 
 Labels.Daily = {

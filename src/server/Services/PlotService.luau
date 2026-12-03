@@ -10,7 +10,9 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Logic.Config)
 local World = require(Shared.Logic.World)
+local Validate = require(Shared.Logic.Validate)
 local DataService = require(script.Parent.DataService)
+local Entitlements = require(script.Parent.Entitlements)
 local WorldBuilder = require(script.Parent.Parent.World.WorldBuilder)
 
 local RENDER_DEBOUNCE = 0.5
@@ -166,21 +168,22 @@ local function render(player: Player, force: boolean?)
 		return
 	end
 	local now = os.time()
-	local signature = World.gardenSignature(data.garden, data.slots, now)
+	local slots = Validate.effectiveSlots(data.slots, Entitlements.slotBonus(player))
+	local signature = World.gardenSignature(data.garden, slots, now)
 	if not force and signatures[player] == signature then
 		return
 	end
 	signatures[player] = signature
 
 	clearPlants(plot)
-	setPads(plot, data.slots)
+	setPads(plot, slots)
 	local folder = plot:FindFirstChild("Plants")
 	local pads = plot:FindFirstChild("Pads")
 	if not folder or not pads then
 		return
 	end
 	for i, plant in data.garden do
-		if i > Config.MAX_SLOTS then
+		if i > Config.MAX_TOTAL_SLOTS then
 			break
 		end
 		local pad = pads:FindFirstChild("Pad" .. i)
@@ -244,7 +247,7 @@ local function free(player: Player)
 	if plot then
 		plot:SetAttribute("OwnerUserId", nil)
 		clearPlants(plot)
-		setPads(plot, Config.MAX_SLOTS)
+		setPads(plot, Config.MAX_TOTAL_SLOTS)
 		setSignText(plot, World.ownerSignText(nil))
 	end
 end
@@ -290,7 +293,8 @@ local function tick()
 			if text then
 				showCoinPopup(plot, text)
 			end
-			if World.gardenSignature(data.garden, data.slots, os.time()) ~= signatures[player] then
+			local slots = Validate.effectiveSlots(data.slots, Entitlements.slotBonus(player))
+			if World.gardenSignature(data.garden, slots, os.time()) ~= signatures[player] then
 				scheduleRender(player)
 			end
 		end

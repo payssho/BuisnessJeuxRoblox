@@ -40,9 +40,10 @@ return {
 			World.plotCenter(7)
 		end):toThrow()
 	end,
-	["24 emplacements distincts dans la parcelle"] = function()
+	["30 emplacements distincts dans la parcelle"] = function()
+		expect(World.PAD_COLUMNS * World.PAD_ROWS):toBe(Config.MAX_TOTAL_SLOTS)
 		local seen: { [string]: boolean } = {}
-		for slot = 1, Config.MAX_SLOTS do
+		for slot = 1, Config.MAX_TOTAL_SLOTS do
 			local o = World.padOffset(slot)
 			local key = `{o.x},{o.z}`
 			expect(seen[key]):toBe(nil)
@@ -51,19 +52,19 @@ return {
 			expect(math.abs(o.z) + World.PAD_SIZE / 2 <= World.PLOT_SIZE_Z / 2):toBe(true)
 		end
 	end,
-	["emplacement 1 en haut à gauche, 24 en bas à droite"] = function()
-		local first, last = World.padOffset(1), World.padOffset(24)
+	["emplacement 1 en haut à gauche, 30 en bas à droite"] = function()
+		local first, last = World.padOffset(1), World.padOffset(30)
 		expect(first.x):toBe(-12.5)
-		expect(first.z):toBe(7.5)
+		expect(first.z):toBe(9)
 		expect(last.x):toBe(12.5)
-		expect(last.z):toBe(-7.5)
+		expect(last.z):toBe(-9)
 	end,
-	["padOffset refuse 0 et 25"] = function()
+	["padOffset refuse 0 et 31"] = function()
 		expect(function()
 			World.padOffset(0)
 		end):toThrow()
 		expect(function()
-			World.padOffset(25)
+			World.padOffset(31)
 		end):toThrow()
 	end,
 	["distanceLabel en m puis km"] = function()

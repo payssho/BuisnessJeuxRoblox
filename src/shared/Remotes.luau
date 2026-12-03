@@ -1,6 +1,6 @@
 --!strict
 -- Remotes réseau : le serveur crée ReplicatedStorage.Remotes, le client attend chaque RemoteEvent.
--- Client → serveur : Throw, Harvest, Plant, BuyStrength, BuySlot, ClaimDaily, ClaimQuest, RedeemCode.
+-- Client → serveur : Throw, Harvest, Plant, BuyStrength, BuySlot, ClaimDaily, ClaimQuest, RedeemCode, ToggleAuto.
 -- Serveur → client : State (instantané filtré du profil), Toast (message court).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,6 +16,7 @@ local NAMES = {
 	"ClaimDaily",
 	"ClaimQuest",
 	"RedeemCode",
+	"ToggleAuto",
 	"State",
 	"Toast",
 }

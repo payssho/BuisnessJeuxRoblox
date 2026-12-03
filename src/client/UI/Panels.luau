@@ -1,5 +1,5 @@
 --!strict
--- Panneaux modaux (Sac, Jardin, Améliorations, Quêtes, Cadeau) : un seul ouvert à la fois, bouton de fermeture.
+-- Panneaux modaux (Sac, Jardin, Améliorations, Quêtes, Cadeau, Boutique) : un seul ouvert à la fois, bouton de fermeture.
 
 local Theme = require(script.Parent.Theme)
 

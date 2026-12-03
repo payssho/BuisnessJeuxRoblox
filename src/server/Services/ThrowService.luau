@@ -23,28 +23,18 @@ local function nextNumber(): number
 	return rng:NextNumber()
 end
 
-local function onThrow(player: Player, rawCharge: any)
-	local charge = Validate.charge(rawCharge)
-	if charge == nil then
-		return
-	end
-
-	local now = os.clock()
-	local last = lastThrow[player]
-	if last ~= nil and not Validate.cooldown(last, now) then
-		return
-	end
-
+-- Lancer complet (charge déjà validée) : tire la plante, l'ajoute au sac, envoie le Toast "landed".
+-- Partagé par le remote Throw et le lancer auto (ShopService). Renvoie false + raison si refusé
+-- ("no_profile", "bag_full") ; le Toast d'erreur est laissé à l'appelant.
+function ThrowService.performThrow(player: Player, charge: number): (boolean, string?)
 	local profile = DataService.get(player)
 	if not profile then
-		return
+		return false, "no_profile"
 	end
-	lastThrow[player] = now
 
 	local ok, reason = Validate.canHarvest(profile)
 	if not ok then
-		Remotes.Toast:FireClient(player, { kind = "error", reason = reason })
-		return
+		return false, reason
 	end
 
 	local boosts = Entitlements.get(player)
@@ -71,6 +61,29 @@ local function onThrow(player: Player, rawCharge: any)
 	end)
 
 	Remotes.Toast:FireClient(player, { kind = "landed", distance = distance, plantId = plantId })
+	return true, nil
+end
+
+local function onThrow(player: Player, rawCharge: any)
+	local charge = Validate.charge(rawCharge)
+	if charge == nil then
+		return
+	end
+
+	local now = os.clock()
+	local last = lastThrow[player]
+	if last ~= nil and not Validate.cooldown(last, now) then
+		return
+	end
+	if not DataService.get(player) then
+		return
+	end
+	lastThrow[player] = now
+
+	local ok, reason = ThrowService.performThrow(player, charge)
+	if not ok and reason ~= "no_profile" then
+		Remotes.Toast:FireClient(player, { kind = "error", reason = reason })
+	end
 end
 
 local started = false
