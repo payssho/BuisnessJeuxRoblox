@@ -11,6 +11,7 @@ local Config = require(Shared.Logic.Config)
 local Economy = require(Shared.Logic.Economy)
 local Format = require(Shared.Logic.Format)
 local Planting = require(Shared.Logic.Planting)
+local Rebirth = require(Shared.Logic.Rebirth)
 local Validate = require(Shared.Logic.Validate)
 local Remotes = require(Shared.Remotes)
 local Theme = require(script.Parent.Theme)
@@ -64,9 +65,9 @@ local function refreshButtons(state: Store.State)
 	Theme.setEnabled(bestButton, canBest and idle)
 	Nudge.mark(bestButton, canBest and idle)
 	bestButton.Text = if planting
-		then "Plantation…"
-		elseif not canBest and not hasFree and #state.bag > 0 then "Jardin plein"
-		else "Planter le meilleur"
+		then "Planting…"
+		elseif not canBest and not hasFree and #state.bag > 0 then "Garden full"
+		else "Plant the best"
 end
 
 local function setAwaiting(value: boolean)
@@ -132,7 +133,7 @@ local function plantBest()
 	end)
 end
 
-local function buildRow(index: number, plantId: string)
+local function buildRow(index: number, plantId: string, incomeMult: number)
 	local def = Config.Plants[plantId]
 	local row = Panels.row(panel.content, ROW_HEIGHT, index)
 	local color = if def then Theme.Rarity[def.rarity] else nil
@@ -174,7 +175,7 @@ local function buildRow(index: number, plantId: string)
 
 	local button = Theme.button({
 		name = "Plant",
-		text = "Planter",
+		text = "Plant",
 		width = PLANT_BUTTON_WIDTH,
 		textSize = 20,
 		parent = row,
@@ -188,7 +189,7 @@ local function buildRow(index: number, plantId: string)
 
 	local sell = Theme.button({
 		name = "Sell",
-		text = string.format(Labels.Garden.sell, Format.number(Economy.sellValue(plantId))),
+		text = string.format(Labels.Garden.sell, Format.number(Economy.sellValue(plantId, incomeMult))),
 		width = SELL_BUTTON_WIDTH,
 		textSize = 18,
 		color = Theme.Colors.secondary,
@@ -204,8 +205,9 @@ end
 
 local function render(state: Store.State)
 	awaitingState = false
-	panel.title.Text = `Sac ({#state.bag}/{Validate.BAG_MAX})`
-	local key = table.concat(state.bag, ",")
+	panel.title.Text = `Bag ({#state.bag}/{Validate.BAG_MAX})`
+	local incomeMult = Rebirth.incomeMult(state.rebirths)
+	local key = table.concat(state.bag, ",") .. "|" .. incomeMult
 	if key ~= shownBag then
 		shownBag = key
 		Panels.clear(panel.content)
@@ -213,7 +215,7 @@ local function render(state: Store.State)
 		if #state.bag == 0 then
 			Theme.label({
 				name = "Empty",
-				text = "Ton sac est vide : lance des graines pour récolter des plantes !",
+				text = "Your bag is empty: throw seeds to harvest plants!",
 				size = UDim2.new(1, 0, 0, 60),
 				textSize = 18,
 				color = Theme.Colors.textDim,
@@ -222,7 +224,7 @@ local function render(state: Store.State)
 			}).TextWrapped = true
 		else
 			for index, plantId in state.bag do
-				buildRow(index, plantId)
+				buildRow(index, plantId, incomeMult)
 			end
 		end
 	end
@@ -230,10 +232,10 @@ local function render(state: Store.State)
 end
 
 function Bag.build()
-	panel = Panels.create("bag", "Sac", Theme.BUTTON_HEIGHT)
+	panel = Panels.create("bag", "Bag", Theme.BUTTON_HEIGHT)
 	bestButton = Theme.button({
 		name = "PlantBest",
-		text = "Planter le meilleur",
+		text = "Plant the best",
 		color = Theme.Colors.primary,
 		parent = panel.footer,
 	})

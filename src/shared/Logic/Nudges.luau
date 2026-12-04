@@ -7,6 +7,7 @@
 
 local Config = require("./Config")
 local Economy = require("./Economy")
+local Rebirth = require("./Rebirth")
 local Season = require("./Season")
 local Validate = require("./Validate")
 
@@ -87,12 +88,17 @@ local function shop(state: State, ctx: Context): boolean
 	if last == nil or ctx.now - last >= Nudges.RARE_WINDOW or ctx.now < last then
 		return false
 	end
-	return num(state.luckBoostUntil, 0) <= ctx.now and num(state.coinsBoostUntil, 0) <= ctx.now
+	return num(state.luckBoostUntil, 0) <= ctx.now and num(state.paidLuckUntil, 0) <= ctx.now and num(state.coinsBoostUntil, 0) <= ctx.now
 end
 
 -- Roue : au moins un tour (gratuit du jour ou en réserve). state.wheelSpins vient du serveur (Logic/Wheel.spinsAvailable).
 local function wheel(state: State): boolean
 	return num(state.wheelSpins, 0) > 0
+end
+
+-- Renaissance : assez de pièces pour renaître (state.rebirths vient du serveur).
+local function rebirth(state: State): boolean
+	return Rebirth.canRebirth(num(state.coins, 0), num(state.rebirths, 0))
 end
 
 local RULES: { [string]: Rule } = {
@@ -103,6 +109,7 @@ local RULES: { [string]: Rule } = {
 	bag = bag,
 	shop = shop,
 	wheel = wheel,
+	rebirth = rebirth,
 }
 
 function Nudges.keys(): { string }

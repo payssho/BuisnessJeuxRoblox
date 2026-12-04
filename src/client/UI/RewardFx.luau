@@ -467,7 +467,7 @@ local function playReveal(plantId: string, mutations: { string }?, done: () -> (
 		TweenService:Create(label, TweenInfo.new(0.3), { TextTransparency = 0, TextStrokeTransparency = 0.4 }):Play()
 		return label
 	end
-	line("Rarity", (Labels.Rarity[def.rarity] or def.rarity) .. " !", 12, 56, color)
+	line("Rarity", (Labels.Rarity[def.rarity] or def.rarity) .. "!", 12, 56, color)
 	line("Name", def.name, 74, 46, Theme.Colors.text)
 	local names = {}
 	for _, id in mutations or {} do
@@ -547,7 +547,7 @@ function RewardFx.start()
 		else
 			-- Lancer auto : un simple bandeau, jamais de plein écran.
 			Toasts.show(
-				string.format("%s : %s !", Labels.Rarity[def.rarity] or def.rarity, def.name),
+				string.format("%s: %s!", Labels.Rarity[def.rarity] or def.rarity, def.name),
 				Theme.Rarity[def.rarity]
 			)
 		end

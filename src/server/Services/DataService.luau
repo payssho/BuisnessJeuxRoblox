@@ -20,7 +20,7 @@ local Clock = require(script.Parent.Clock)
 type Profile = Data.Profile
 
 local STORE_NAME = "LanceGraines_v1"
-local KICK_MESSAGE = "Impossible de charger ta sauvegarde. Reconnecte-toi dans un instant."
+local KICK_MESSAGE = "Could not load your save. Please rejoin in a moment."
 
 -- Champs envoyés au client : jamais receipts ni codes.
 local SNAPSHOT_KEYS = {
@@ -34,6 +34,7 @@ local SNAPSHOT_KEYS = {
 	"quests",
 	"questDay",
 	"stats",
+	"rebirths",
 }
 
 local DataService = {}
@@ -56,7 +57,7 @@ local function snapshot(player: Player, data: Profile): { [string]: any }
 	end
 	-- Revenu courant (plantes mûres, boosts compris) : calculé ici pour que le HUD n'ait pas à connaître les passes.
 	local now = os.time()
-	out.incomePerSecond = Economy.incomePerSecond(data.garden, now, Entitlements.incomeBoosts(player, data.coinsBoostUntil, now))
+	out.incomePerSecond = Economy.incomePerSecond(data.garden, now, Entitlements.incomeBoosts(player, data.coinsBoostUntil, now, data.rebirths))
 	-- Quotidien disponible ? (même horloge que RetentionService, décalable dans Studio)
 	out.dailyStatus = Daily.status(data.daily, Clock.now())
 	-- Boutique : passes possédés, cases du pass (profile.slots reste la valeur sauvegardée), lancer auto,
@@ -65,6 +66,7 @@ local function snapshot(player: Player, data: Profile): { [string]: any }
 	out.slotBonus = Entitlements.slotBonus(player)
 	out.autoThrowOn = Entitlements.flag(player, "autoOn")
 	out.luckBoostUntil = data.luckBoostUntil
+	out.paidLuckUntil = data.paidLuckUntil
 	-- Pass Saison : vue réconcilie avec la saison en cours (sans toucher au profil), boost x3 et Dorée en attente.
 	out.season = Season.reconcile(table.clone(data.season), Clock.now())
 	out.coinsBoostUntil = data.coinsBoostUntil

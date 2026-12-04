@@ -53,7 +53,7 @@ local function onSpin(player: Player)
 		local picked = Wheel.pick(nextNumber)
 		local segment = Wheel.SEGMENTS[picked]
 		local now = os.time()
-		local boosts = Entitlements.incomeBoosts(player, data.coinsBoostUntil, now)
+		local boosts = Entitlements.incomeBoosts(player, data.coinsBoostUntil, now, data.rebirths)
 		local income = Economy.incomePerSecond(data.garden, now, boosts)
 		-- Tout est calculé avant la marque : une erreur dans apply ne consomme pas le tour.
 		local given = RewardGrant.apply(data, segment, income, now)

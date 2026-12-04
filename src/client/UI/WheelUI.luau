@@ -36,7 +36,7 @@ local POINTER_H = 40
 local STEP_GAP = 6 -- vide entre deux parts voisines
 local SPIN_TURNS = 4 -- tours complets avant de s'arrêter (>= 3)
 local SPIN_TIME = 3.5 -- durée de l'animation (le serveur accepte un nouveau tour après Config.Wheel.COOLDOWN = 3 s, donc dès l'arrêt de la roue)
-local AFTER_LANDED_DELAY = 3.7 -- laisse la caméra du lancer revenir (3,2 s), comme DailyUI
+local AFTER_LANDED_DELAY = 4.1 -- laisse la caméra du lancer revenir (3,6 s), comme DailyUI
 local WAIT_RESULT_TIMEOUT = 6 -- sans réponse du serveur, le bouton se libère
 local TICK_MIN_GAP = 0.04
 local SEGMENT_ANGLE = 360 / Wheel.COUNT
@@ -149,7 +149,7 @@ end
 
 local function plantName(id: any): string
 	local def = if type(id) == "string" then Config.Plants[id] else nil
-	return if def then def.name else "Plante"
+	return if def then def.name else "Plant"
 end
 
 local function rewardText(reward: { [string]: any }): string

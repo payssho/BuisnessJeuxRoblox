@@ -12,8 +12,14 @@ Codes.CATALOG = {
 	GRAINE = { reward = 1000, expires = 1801353600 }, -- 31/01/2027 00:00 UTC
 } :: { [string]: CodeEntry }
 
+-- Alias : même récompense et même marque « déjà utilisé » que le code d'origine (pas de double récompense).
+Codes.ALIASES = {
+	LAUNCH = "LANCE",
+} :: { [string]: string }
+
 function Codes.normalize(code: string): string
-	return string.upper((string.gsub(code, "^%s*(.-)%s*$", "%1")))
+	local key = string.upper((string.gsub(code, "^%s*(.-)%s*$", "%1")))
+	return Codes.ALIASES[key] or key
 end
 
 function Codes.redeem(

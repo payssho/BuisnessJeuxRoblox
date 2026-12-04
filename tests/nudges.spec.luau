@@ -4,6 +4,7 @@ local Nudges = require("../src/shared/Logic/Nudges")
 local Season = require("../src/shared/Logic/Season")
 local Economy = require("../src/shared/Logic/Economy")
 local Config = require("../src/shared/Logic/Config")
+local Rebirth = require("../src/shared/Logic/Rebirth")
 
 local NOW = 1_800_000_000
 
@@ -133,5 +134,16 @@ return {
 		for _, key in Nudges.keys() do
 			expect(out[key]):toBe(false)
 		end
+	end,
+	["rebirth : pièces >= coût de la prochaine renaissance"] = function()
+		local s = base()
+		s.coins = Rebirth.cost(0) - 1
+		expect(compute(s).rebirth):toBe(false)
+		s.coins = Rebirth.cost(0)
+		expect(compute(s).rebirth):toBe(true)
+		s.rebirths = 1 -- le coût suivant est 25 fois plus élevé
+		expect(compute(s).rebirth):toBe(false)
+		s.coins = Rebirth.cost(1)
+		expect(compute(s).rebirth):toBe(true)
 	end,
 }

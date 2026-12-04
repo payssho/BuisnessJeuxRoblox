@@ -17,6 +17,7 @@ export type Profile = {
 	receipts: { ids: { [string]: boolean }, order: { string } },
 	starterPackBought: boolean,
 	luckBoostUntil: number,
+	paidLuckUntil: number, -- fin de la chance x2 achetée en Robux (boost 15 min, pack de départ) : ignorée si objets aléatoires payants restreints
 	stats: { throws: number, harvests: number },
 	codes: { [string]: boolean },
 	maxDistance: number,
@@ -26,6 +27,7 @@ export type Profile = {
 	goldenPending: number, -- nombre de prochaines plantes qui seront Dorées (récompenses du pass / roue, cumulables)
 	plantXp: { day: number, xp: number }, -- XP de plantation du jour (plafond Config.Season.PLANT_XP_DAILY_CAP)
 	coinsBoostUntil: number, -- fin du boost « pièces x3 » (unix)
+	rebirths: number, -- Renaissances faites (Logic/Rebirth)
 	wheel: { lastFreeDay: number, bonusSpins: number, biomesSeen: { [string]: boolean } }, -- Logic/Wheel
 }
 
@@ -46,6 +48,7 @@ function Data.template(): Profile
 		receipts = { ids = {}, order = {} },
 		starterPackBought = false,
 		luckBoostUntil = 0,
+		paidLuckUntil = 0,
 		stats = { throws = 0, harvests = 0 },
 		codes = {},
 		maxDistance = 0,
@@ -55,6 +58,7 @@ function Data.template(): Profile
 		goldenPending = 0,
 		plantXp = { day = -1, xp = 0 },
 		coinsBoostUntil = 0,
+		rebirths = 0,
 		wheel = { lastFreeDay = -1, bonusSpins = 0, biomesSeen = {} }, -- jour du dernier tour gratuit, tours en réserve, biomes déjà fêtés
 	}
 end

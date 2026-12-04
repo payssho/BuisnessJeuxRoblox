@@ -73,28 +73,27 @@ return {
 		expect(World.distanceLabel(500)):toBe("500 m")
 		expect(World.distanceLabel(2000)):toBe("2 km")
 		expect(World.distanceLabel(250000)):toBe("250 km")
-		expect(World.distanceLabel(1000000)):toBe("1 000 km")
+		expect(World.distanceLabel(1000000)):toBe("1,000 km")
 	end,
 	["signText des biomes"] = function()
-		expect(World.signText(Config.Biomes[2])):toBe("Verger — 100 m")
-		expect(World.signText(Config.Biomes[4])):toBe("Marais — 2 km")
+		expect(World.signText(Config.Biomes[2])):toBe("Orchard — 100 m")
+		expect(World.signText(Config.Biomes[4])):toBe("Swamp — 2 km")
 	end,
-	["portails pour les 5 biomes non construits, dans l'ordre"] = function()
-		local list = World.showcaseBiomes()
-		expect(#list):toBe(5)
-		local ids = {}
-		for _, b in list do
-			table.insert(ids, b.id)
-		end
-		expect(table.concat(ids, ",")):toBe("marais,montagne,glacier,volcan,ciel")
-	end,
-	["bandes construites contiguës de 0 à 560"] = function()
+	["8 bandes contiguës et croissantes de 0 à 1220, une par biome dans l'ordre"] = function()
+		expect(#World.BUILT_BIOMES):toBe(#Config.Biomes)
 		local prev = 0
-		for _, b in World.BUILT_BIOMES do
+		for i, b in World.BUILT_BIOMES do
+			expect(b.id):toBe(Config.Biomes[i].id)
 			expect(b.from):toBe(prev)
+			expect(b.to > b.from):toBe(true)
+			expect(World.bandOf(b.id).from):toBe(b.from)
+			expect(World.bandOf(b.id).to):toBe(b.to)
 			prev = b.to
 		end
-		expect(prev):toBe(560)
+		expect(prev):toBe(1220)
+		expect(function()
+			World.bandOf("inconnu")
+		end):toThrow()
 	end,
 	["chaque biome et rareté a une couleur"] = function()
 		for _, b in Config.Biomes do
@@ -109,14 +108,14 @@ return {
 		expect(World.coinPopupText(-5)):toBe(nil)
 		expect(World.coinPopupText(0 / 0)):toBe(nil)
 		expect(World.coinPopupText(42)):toBe("+42")
-		expect(World.coinPopupText(1234)):toBe("+1,2 k")
+		expect(World.coinPopupText(1234)):toBe("+1.2K")
 	end,
 	["ownerSignText"] = function()
-		expect(World.ownerSignText(nil)):toBe("Parcelle libre")
-		expect(World.ownerSignText("")):toBe("Parcelle libre")
-		expect(World.ownerSignText("Léa")):toBe("Jardin de Léa")
-		expect(World.ownerSignText("Léa", "Jardinier de saison")):toBe("Jardin de Léa\nJardinier de saison")
-		expect(World.ownerSignText(nil, "Jardinier de saison")):toBe("Parcelle libre")
+		expect(World.ownerSignText(nil)):toBe("Free plot")
+		expect(World.ownerSignText("")):toBe("Free plot")
+		expect(World.ownerSignText("Léa")):toBe("Léa's Garden")
+		expect(World.ownerSignText("Léa", "Season Gardener")):toBe("Léa's Garden\nSeason Gardener")
+		expect(World.ownerSignText(nil, "Season Gardener")):toBe("Free plot")
 	end,
 	["plantVisual : pousse puis mûre, néon légendaire/mythique"] = function()
 		local growing = World.plantVisual({ id = "prairie_epic", readyAt = 200 }, 100)
@@ -151,27 +150,55 @@ return {
 		expect(World.lightingFor("rain").brightness < World.lightingFor("sunny").brightness):toBe(true)
 		expect(World.lightingFor("rain").atmosphereDensity > World.lightingFor("sunny").atmosphereDensity):toBe(true)
 	end,
-	["lancer : toujours dans le couloir, 1 m = 1 stud jusqu'au Désert"] = function()
+	["lancer : toujours dans le couloir, 1 m = 1 stud dans la Prairie"] = function()
 		local a = World.landingPoint(30, 50)
 		expect(a.x):toBe(World.LANE_HALF_WIDTH - World.LANDING_MARGIN)
 		expect(a.z):toBe(50)
 		expect(a.far):toBe(false)
 		local b = World.landingPoint(-100, 250)
 		expect(b.x):toBe(-(World.LANE_HALF_WIDTH - World.LANDING_MARGIN))
-		expect(b.z):toBe(250)
+		expect(b.far):toBe(false)
+		expect(World.landingPoint(0, Config.Biomes[3].minDistance).far):toBe(true)
+		expect(World.landingPoint(0, Config.Biomes[3].minDistance - 1).far):toBe(false)
+		expect(b.z > 100 and b.z < 260):toBe(true)
 		expect(World.landingPoint(0, 1).z):toBe(World.LANDING_MIN_Z)
 		expect(World.landingPoint(0, 0 / 0).z):toBe(World.LANDING_MIN_Z)
+		expect(World.landingPoint(0, -50).z):toBe(World.LANDING_MIN_Z)
+		expect(World.landingPoint(0 / 0, 100).x):toBe(0)
 	end,
-	["lancer lointain : comprimé dans le Désert, jamais devant le joueur"] = function()
-		local lastZ = World.BUILT_BIOMES[#World.BUILT_BIOMES].to
-		local prev = World.FAR_FROM
-		for _, d in { 600, 2000, 10000, 50000, 250000, 1000000, 5000000 } do
+	["la distance minimale de chaque biome atterrit au début de sa bande"] = function()
+		for i, biome in Config.Biomes do
+			local p = World.landingPoint(0, biome.minDistance)
+			local band = World.BUILT_BIOMES[i]
+			if biome.minDistance == 0 then
+				expect(p.z):toBe(World.LANDING_MIN_Z)
+			else
+				expect(math.abs(p.z - band.from) < 1e-6):toBe(true)
+			end
+			expect(p.far):toBe(biome.minDistance >= Config.Biomes[3].minDistance)
+			-- Juste au-dessus : dans la même bande.
+			local q = World.landingPoint(0, biome.minDistance * 1.2 + 1)
+			expect(q.z >= band.from and q.z < band.to):toBe(true)
+		end
+	end,
+	["lancer : monotone, jamais derrière, borné au bout du Ciel"] = function()
+		local lastZ = World.LANE_LENGTH - World.LANE_END_MARGIN
+		local prev = 0
+		for _, d in { 0, 6, 50, 99, 100, 250, 500, 501, 600, 2000, 5000, 10000, 49999, 50000, 250000, 999999, 1000000, 2500000, 5000000 } do
 			local p = World.landingPoint(0, d)
-			expect(p.far):toBe(true)
 			expect(p.z >= prev):toBe(true)
-			expect(p.z <= lastZ - 10):toBe(true)
+			expect(p.z <= lastZ):toBe(true)
 			prev = p.z
 		end
-		expect(World.landingPoint(0, 2000) .z < World.landingPoint(0, 1000000).z):toBe(true)
+		expect(World.landingPoint(0, 5000000).z):toBe(lastZ)
+		expect(World.landingPoint(0, 5e12).z):toBe(lastZ)
+		expect(World.landingPoint(0, math.huge).z):toBe(lastZ)
+		expect(World.landingPoint(0, 0 / 0).z):toBe(World.LANDING_MIN_Z)
+	end,
+	["zForDistance : un panneau à 2 km est au début du Marais, 10 km au début de la Montagne"] = function()
+		expect(World.zForDistance(2000)):toBe(World.bandOf("marais").from)
+		expect(World.zForDistance(10000)):toBe(World.bandOf("montagne").from)
+		expect(World.zForDistance(100)):toBe(100)
+		expect(World.zForDistance(500)):toBe(World.bandOf("desert").from)
 	end,
 }

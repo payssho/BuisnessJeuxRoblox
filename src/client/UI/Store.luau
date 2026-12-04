@@ -16,6 +16,7 @@ export type State = {
 	garden: { PlantState },
 	maxDistance: number,
 	incomePerSecond: number,
+	rebirths: number, -- Renaissances faites (0 par défaut)
 	slotBonus: number, -- cases du pass « +6 cases » (0 sans le pass)
 	passes: { [string]: boolean }, -- passes possédés (dont seasonPass)
 	season: { id: number, xp: number, free: { [string]: boolean }, premium: { [string]: boolean } }, -- saison en cours (réconciliée par le serveur)
@@ -71,6 +72,9 @@ function Store.start()
 		end
 		if type(payload.slotBonus) ~= "number" then
 			payload.slotBonus = 0
+		end
+		if type(payload.rebirths) ~= "number" then
+			payload.rebirths = 0
 		end
 		if type(payload.wheelSpins) ~= "number" then
 			payload.wheelSpins = 0

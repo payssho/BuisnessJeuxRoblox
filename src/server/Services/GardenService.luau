@@ -9,6 +9,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Logic.Config)
 local Economy = require(Shared.Logic.Economy)
 local Planting = require(Shared.Logic.Planting)
+local Rebirth = require(Shared.Logic.Rebirth)
 local Validate = require(Shared.Logic.Validate)
 local Remotes = require(Shared.Remotes)
 local DataService = require(script.Parent.DataService)
@@ -174,7 +175,7 @@ local function onSell(player: Player, bagIndex: any)
 		if plantId == nil then
 			return
 		end
-		coins = Economy.sellValue(plantId)
+		coins = Economy.sellValue(plantId, Rebirth.incomeMult(data.rebirths))
 		data.coins += coins
 		balance = data.coins
 	end)
@@ -210,7 +211,7 @@ local function onUproot(player: Player, gardenIndex: any)
 			counts[plant.id] = (counts[plant.id] or 0) + 1
 			noRoll[player] = counts
 		else
-			coins = Economy.uprootValue(plant)
+			coins = Economy.uprootValue(plant, Rebirth.incomeMult(data.rebirths))
 			data.coins += coins
 			balance = data.coins
 		end
@@ -228,7 +229,7 @@ local function creditPlayer(player: Player, elapsed: number, now: number, clock:
 	if not data then
 		return
 	end
-	local income = Economy.incomePerSecond(data.garden, now, Entitlements.incomeBoosts(player, data.coinsBoostUntil, now))
+	local income = Economy.incomePerSecond(data.garden, now, Entitlements.incomeBoosts(player, data.coinsBoostUntil, now, data.rebirths))
 		* elapsed
 	local total = (pendingIncome[player] or 0) + income
 	local whole = math.floor(total)

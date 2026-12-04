@@ -1,9 +1,9 @@
 --!strict
 -- Effets visuels du lancer (client uniquement) : graine en arc (Bézier quadratique sur RenderStepped),
--- traînée, caméra qui suit puis revient (3,2 s au total), pousse de plante en 2 s avec particules et son,
+-- traînée, caméra qui suit puis revient (3,6 s au total), pousse de plante en 2 s avec particules et son,
 -- texte de distance flottant. Tout ce qui est créé est nettoyé via Debris.
--- La graine part toujours vers le couloir de lancer (World.landingPoint) : 1 m = 1 stud jusqu'au Désert,
--- puis échelle log jusqu'au bout du couloir pour les biomes lointains.
+-- La graine part toujours vers le couloir de lancer (World.landingPoint) : 1 m = 1 stud dans la Prairie,
+-- puis une bande par biome (échelle log) jusqu'au bout du Ciel, à 1 220 studs.
 
 local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
@@ -20,10 +20,11 @@ local PlantModels = require(Shared.Visuals.PlantModels)
 
 local Effects = {}
 
-local MAX_FLIGHT_STUDS = 560 -- longueur du couloir construit
+local MAX_FLIGHT_STUDS = World.LANE_LENGTH -- longueur du couloir (8 biomes)
+local MAX_FLIGHT_TIME = 2.2
 local MAX_ARC_HEIGHT = 150
 local ARC_HEIGHT_RATIO = 0.3
-local CAMERA_TOTAL = 3.2 -- vol (≤ 1,8 s) + pousse visible + retour
+local CAMERA_TOTAL = 3.6 -- vol (≤ 2,2 s) + ~1 s de pousse visible + retour
 local CAMERA_RETURN = 0.4
 local GROW_TIME = 2
 local PLANT_LIFETIME = 8
@@ -83,8 +84,7 @@ end
 
 function Effects.formatDistance(distance: number): string
 	if distance >= 1000 then
-		local km = string.format("%.1f km", distance / 1000)
-		return (string.gsub(km, "%.", ","))
+		return string.format("%.1f km", distance / 1000)
 	end
 	return string.format("%d m", math.floor(distance + 0.5))
 end
@@ -366,7 +366,7 @@ function Effects.playLanded(root: BasePart, look: Vector3, distance: number, pla
 	local height = math.min(horizontal * ARC_HEIGHT_RATIO, MAX_ARC_HEIGHT)
 	-- Pour une Bézier quadratique, le sommet vaut la moitié du décalage du point de contrôle.
 	local p1 = (p0 + p2) / 2 + Vector3.new(0, height * 2 + 2, 0)
-	local flight = math.clamp(0.5 + horizontal / MAX_FLIGHT_STUDS * 1.3, 0.5, 1.8)
+	local flight = math.clamp(0.5 + horizontal / MAX_FLIGHT_STUDS * (MAX_FLIGHT_TIME - 0.5), 0.5, MAX_FLIGHT_TIME)
 
 	local seed = makeSeed(rarity, p0)
 	local current: Vector3 = p0

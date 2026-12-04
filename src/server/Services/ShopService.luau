@@ -35,7 +35,9 @@ type Summary = { [string]: any }
 local M = Config.Monetization
 local OWNERSHIP_RETRY_DELAY = 2
 -- Objets aléatoires payants : affichent leurs probabilités et sont refusés si PolicyService les restreint pour le joueur.
-local PAID_RANDOM = { wheelSpin = true, mysterySeed = true, mysteryTriple = true }
+-- luck15 et superLuck modifient les probabilités de rareté : mêmes règles. vip et starter (avantages mixtes) restent vendus,
+-- mais leur part « chance » est ignorée pour un joueur restreint (voir Economy.luck et GRANTS.starter).
+local PAID_RANDOM = { wheelSpin = true, mysterySeed = true, mysteryTriple = true, luck15 = true, superLuck = true }
 local TOGGLE_COOLDOWN = 0.3
 
 local ShopService = {}
@@ -60,7 +62,7 @@ for key, id in M.Passes do
 end
 
 local function incomeOf(player: Player, data: Profile, now: number): number
-	return Economy.incomePerSecond(data.garden, now, Entitlements.incomeBoosts(player, data.coinsBoostUntil, now))
+	return Economy.incomePerSecond(data.garden, now, Entitlements.incomeBoosts(player, data.coinsBoostUntil, now, data.rebirths))
 end
 
 local function luckOf(player: Player, data: Profile, now: number): number
@@ -69,7 +71,8 @@ local function luckOf(player: Player, data: Profile, now: number): number
 		vip = boosts.vip,
 		superLuck = boosts.superLuck,
 		luckBoostUntil = data.luckBoostUntil,
-	}, now)
+		paidLuckUntil = data.paidLuckUntil,
+	}, now, Entitlements.paidRandomRestricted(player))
 end
 
 -- Valeur en pièces d'une graine qui ne rentre pas dans le sac : revenu/s de la plante × N secondes.
@@ -90,20 +93,28 @@ function GRANTS.starter(player, data, now)
 	local seed = Throw.biomeAt(data.maxDistance) .. "_epic"
 	local bagFull = #data.bag >= Validate.BAG_MAX
 	local extra = if bagFull then seedFallbackCoins(seed) else 0
-	local luckUntil = math.max(now, data.luckBoostUntil) + M.STARTER_LUCK_SECONDS
+	-- Joueur restreint : pas de part « chance » dans le pack (les pièces et la graine restent).
+	local luckSeconds = if Entitlements.paidRandomRestricted(player) then 0 else M.STARTER_LUCK_SECONDS
+	local luckUntil = math.max(now, data.paidLuckUntil) + luckSeconds
 
 	data.coins += coins + extra
 	if not bagFull then
 		table.insert(data.bag, seed)
 	end
-	data.luckBoostUntil = luckUntil
+	if luckSeconds > 0 then
+		data.paidLuckUntil = luckUntil
+	end
 	data.starterPackBought = true
-	return { coins = coins + extra, plantId = if bagFull then nil else seed, luckSeconds = M.STARTER_LUCK_SECONDS }
+	return {
+		coins = coins + extra,
+		plantId = if bagFull then nil else seed,
+		luckSeconds = if luckSeconds > 0 then luckSeconds else nil,
+	}
 end
 
 function GRANTS.luck15(_player, data, now)
-	data.luckBoostUntil = math.max(now, data.luckBoostUntil) + M.LUCK_BOOST_SECONDS
-	return { luckSeconds = data.luckBoostUntil - now }
+	data.paidLuckUntil = math.max(now, data.paidLuckUntil) + M.LUCK_BOOST_SECONDS
+	return { luckSeconds = data.paidLuckUntil - now }
 end
 
 function GRANTS.instantGrow(_player, data, now)
@@ -337,6 +348,10 @@ local function onStudioBuy(player: Player, key: any)
 	lastStudioBuy[player] = now
 
 	if M.Passes[key] ~= nil then
+		if PAID_RANDOM[key] and Entitlements.paidRandomRestricted(player) then
+			Remotes.Toast:FireClient(player, { kind = "error", reason = "paid_random_restricted" })
+			return
+		end
 		grantPass(player, key)
 		DataService.pushState(player)
 		Remotes.Toast:FireClient(player, { kind = "purchase", key = key, pass = true })
@@ -402,7 +417,7 @@ local function autoThrowTick()
 end
 
 -- Politique du joueur (PolicyService) ------------------------------------------------------------------
--- ArePaidRandomItemsRestricted vrai = ni vente ni invite pour wheelSpin / mysterySeed / mysteryTriple.
+-- ArePaidRandomItemsRestricted vrai = ni vente ni invite pour wheelSpin / mysterySeed / mysteryTriple / luck15 / superLuck (vip et starter : sans leur part chance).
 -- Appel en échec : restreint en ligne (prudence), libre dans Studio (où le service peut manquer).
 
 local function loadPolicy(player: Player)

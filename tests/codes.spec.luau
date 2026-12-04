@@ -63,4 +63,13 @@ return {
 		local _, _, reason = Codes.redeem({}, (42 :: any), NOW)
 		expect(reason):toBe("unknown")
 	end,
+	["LAUNCH : alias de LANCE, même récompense, une seule fois"] = function()
+		local ok, reward = Codes.redeem({}, "launch", NOW)
+		expect(ok):toBe(true)
+		expect(reward):toBe(500)
+		expect(Codes.normalize("LAUNCH")):toBe("LANCE")
+		local ok2, _, reason = Codes.redeem({ LANCE = true }, "LAUNCH", NOW)
+		expect(ok2):toBe(false)
+		expect(reason):toBe("used")
+	end,
 }

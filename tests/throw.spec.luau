@@ -14,8 +14,9 @@ return {
 	["strengthAt(0) vaut 40"] = function()
 		expect(Throw.strengthAt(0)):toBe(40)
 	end,
-	["strengthAt croit de 1.6 par niveau"] = function()
-		expect(Throw.strengthAt(2)):toBeCloseTo(40 * 2.56)
+	["strengthAt croit de 1.35 par niveau"] = function()
+		expect(Throw.strengthAt(2)):toBeCloseTo(40 * 1.8225)
+		expect(Throw.strengthAt(10)):toBeCloseTo(40 * 1.35 ^ 10)
 	end,
 	["distance charge pleine, nulle, bornee"] = function()
 		expect(Throw.distance(40, 1)):toBe(40)
@@ -49,5 +50,33 @@ return {
 			return n
 		end
 		expect(count(2) > count(1)):toBe(true)
+	end,
+	["niveaux très élevés : portée finie jusqu'à 1000, infinie (sans erreur ni NaN) au-delà"] = function()
+		local s = Throw.strengthAt(1000)
+		expect(s == s and s < math.huge):toBe(true)
+		local d = Throw.distance(s, 1)
+		expect(d == d and d < math.huge):toBe(true)
+		local huge = Throw.strengthAt(1e6)
+		expect(huge == math.huge):toBe(true)
+		local far = Throw.distance(huge, 1)
+		expect(far == math.huge):toBe(true)
+		expect(Throw.biomeAt(far)):toBe("ciel")
+	end,
+	["NaN : aucune erreur, biome de départ"] = function()
+		local nan = 0 / 0
+		expect(type(Throw.strengthAt(nan))):toBe("number")
+		expect(type(Throw.distance(nan, nan))):toBe("number")
+		expect(type(Throw.distance(100, nan))):toBe("number")
+		expect(Throw.biomeAt(Throw.distance(nan, 0.5))):toBe(Throw.biomeAt(0))
+	end,
+	["displayOdds : somme exactement 100, une décimale"] = function()
+		for _, luck in { 1, 1.2, 2, 2.4, 4, 4.8 } do
+			local total = 0
+			for _, entry in Throw.displayOdds(luck) do
+				total += entry.percent * 10
+				expect(entry.percent * 10 % 1):toBeCloseTo(0)
+			end
+			expect(math.floor(total + 0.5)):toBe(1000)
+		end
 	end,
 }
