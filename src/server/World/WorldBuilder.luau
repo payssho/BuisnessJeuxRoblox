@@ -353,7 +353,7 @@ local function decorateMarais(parent: Instance, rng: Random, zFrom: number, zTo:
 				solid = false,
 			})
 		end
-		local pad = makePart(parent, {
+		makePart(parent, {
 			name = "LilyPad",
 			size = Vector3.new(0.3, 2.2, 2.2),
 			cframe = CFrame.new(pool + Vector3.new(rng:NextNumber(-6, 6), 0.35, rng:NextNumber(-6, 6))) * CFrame.Angles(0, 0, math.rad(90)),
@@ -361,7 +361,6 @@ local function decorateMarais(parent: Instance, rng: Random, zFrom: number, zTo:
 			shape = Enum.PartType.Cylinder,
 			solid = false,
 		})
-		pad.Name = "LilyPad"
 	end
 	-- Arbres morts et souches.
 	scatter(14, rng, zFrom, zTo, function(p)
@@ -557,6 +556,26 @@ local function decorateCiel(parent: Instance, rng: Random, zFrom: number, zTo: n
 	end)
 end
 
+-- Garde-fou : aucun décor ne déborde dans le couloir de lancer (|x| < LANE_HALF_WIDTH). L'étendue en X
+-- de chaque part (taille et rotation) est calculée ; une part qui dépasse est repoussée vers l'extérieur.
+-- Renvoie la plus grande intrusion constatée (studs) avant correction.
+local function keepOutOfLane(decor: Instance): number
+	local worst = 0
+	for _, d in decor:GetDescendants() do
+		if d:IsA("BasePart") then
+			local part = d :: BasePart
+			local x, _, _, r00, r01, r02 = part.CFrame:GetComponents()
+			local half = (math.abs(r00) * part.Size.X + math.abs(r01) * part.Size.Y + math.abs(r02) * part.Size.Z) / 2
+			local intrusion = LANE_HALF_WIDTH - (math.abs(x) - half)
+			if intrusion > 0 then
+				worst = math.max(worst, intrusion)
+				part.CFrame = part.CFrame + Vector3.new((if x < 0 then -1 else 1) * intrusion, 0, 0)
+			end
+		end
+	end
+	return worst
+end
+
 local DECORATORS: { [string]: (Instance, Random, number, number) -> () } = {
 	prairie = decoratePrairie,
 	verger = decorateVerger,
@@ -686,6 +705,10 @@ local function buildBiomeStrip(parent: Instance, strip: { id: string, from: numb
 		decor.Name = "Decor"
 		decor.Parent = folder
 		decorate(decor, rng, strip.from, strip.to)
+		local worst = keepOutOfLane(decor)
+		if worst > 0 then
+			warn(`[WorldBuilder] décor {biome.name} repoussé hors du couloir (intrusion max {worst} studs)`)
+		end
 	end
 end
 

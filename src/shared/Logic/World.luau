@@ -97,7 +97,7 @@ function World.landingPoint(fromX: number, distance: number): { x: number, z: nu
 	local x = if fromX == fromX then math.clamp(fromX, -half, half) else 0
 	local d = if distance == distance then math.max(distance, 0) else 0
 	local z = math.max(World.zForDistance(d), World.LANDING_MIN_Z)
-	return { x = x, z = z, far = d > Config.Biomes[3].minDistance }
+	return { x = x, z = z, far = d >= Config.Biomes[3].minDistance }
 end
 
 World.BiomeColors = {

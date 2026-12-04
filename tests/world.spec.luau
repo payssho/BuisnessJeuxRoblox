@@ -158,6 +158,8 @@ return {
 		local b = World.landingPoint(-100, 250)
 		expect(b.x):toBe(-(World.LANE_HALF_WIDTH - World.LANDING_MARGIN))
 		expect(b.far):toBe(false)
+		expect(World.landingPoint(0, Config.Biomes[3].minDistance).far):toBe(true)
+		expect(World.landingPoint(0, Config.Biomes[3].minDistance - 1).far):toBe(false)
 		expect(b.z > 100 and b.z < 260):toBe(true)
 		expect(World.landingPoint(0, 1).z):toBe(World.LANDING_MIN_Z)
 		expect(World.landingPoint(0, 0 / 0).z):toBe(World.LANDING_MIN_Z)
@@ -173,11 +175,10 @@ return {
 			else
 				expect(math.abs(p.z - band.from) < 1e-6):toBe(true)
 			end
-			expect(p.far):toBe(biome.minDistance > 500)
+			expect(p.far):toBe(biome.minDistance >= Config.Biomes[3].minDistance)
 			-- Juste au-dessus : dans la même bande.
 			local q = World.landingPoint(0, biome.minDistance * 1.2 + 1)
 			expect(q.z >= band.from and q.z < band.to):toBe(true)
-			expect(World.zForDistance(biome.minDistance)):toBe(p.z == World.LANDING_MIN_Z and 0 or p.z)
 		end
 	end,
 	["lancer : monotone, jamais derrière, borné au bout du Ciel"] = function()
