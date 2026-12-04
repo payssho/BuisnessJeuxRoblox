@@ -34,6 +34,7 @@ local SNAPSHOT_KEYS = {
 	"quests",
 	"questDay",
 	"stats",
+	"rebirths",
 }
 
 local DataService = {}
@@ -56,7 +57,7 @@ local function snapshot(player: Player, data: Profile): { [string]: any }
 	end
 	-- Revenu courant (plantes mûres, boosts compris) : calculé ici pour que le HUD n'ait pas à connaître les passes.
 	local now = os.time()
-	out.incomePerSecond = Economy.incomePerSecond(data.garden, now, Entitlements.incomeBoosts(player, data.coinsBoostUntil, now))
+	out.incomePerSecond = Economy.incomePerSecond(data.garden, now, Entitlements.incomeBoosts(player, data.coinsBoostUntil, now, data.rebirths))
 	-- Quotidien disponible ? (même horloge que RetentionService, décalable dans Studio)
 	out.dailyStatus = Daily.status(data.daily, Clock.now())
 	-- Boutique : passes possédés, cases du pass (profile.slots reste la valeur sauvegardée), lancer auto,

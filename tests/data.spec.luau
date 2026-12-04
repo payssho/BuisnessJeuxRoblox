@@ -143,4 +143,11 @@ return {
 		a.wheel.biomesSeen.verger = true
 		expect(b.wheel.biomesSeen.verger):toBe(nil)
 	end,
+	["rebirths : vieux profil -> 0, valeur sauvegardée gardée"] = function()
+		expect(Data.template().rebirths):toBe(0)
+		expect(Data.reconcile({ coins = 5, strengthLevel = 60 } :: any).rebirths):toBe(0)
+		local p = Data.reconcile({ rebirths = 3, strengthLevel = 60 } :: any)
+		expect(p.rebirths):toBe(3)
+		expect(p.strengthLevel):toBe(60) -- l'ancienne avance reste valide
+	end,
 }

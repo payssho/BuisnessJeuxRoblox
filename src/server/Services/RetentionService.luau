@@ -46,7 +46,7 @@ local function toastError(player: Player, reason: string)
 end
 
 local function incomeOf(player: Player, data: Profile, now: number): number
-	return Economy.incomePerSecond(data.garden, now, Entitlements.incomeBoosts(player, data.coinsBoostUntil, now))
+	return Economy.incomePerSecond(data.garden, now, Entitlements.incomeBoosts(player, data.coinsBoostUntil, now, data.rebirths))
 end
 
 -- Régénère les quêtes si le jour a changé. Modifie data sans envoyer l'état. Renvoie true si régénérées.

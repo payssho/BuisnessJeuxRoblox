@@ -7,6 +7,7 @@
 
 local Config = require("./Config")
 local Economy = require("./Economy")
+local Rebirth = require("./Rebirth")
 local Season = require("./Season")
 local Validate = require("./Validate")
 
@@ -95,6 +96,11 @@ local function wheel(state: State): boolean
 	return num(state.wheelSpins, 0) > 0
 end
 
+-- Renaissance : assez de pièces pour renaître (state.rebirths vient du serveur).
+local function rebirth(state: State): boolean
+	return Rebirth.canRebirth(num(state.coins, 0), num(state.rebirths, 0))
+end
+
 local RULES: { [string]: Rule } = {
 	upgrades = upgrades,
 	daily = daily,
@@ -103,6 +109,7 @@ local RULES: { [string]: Rule } = {
 	bag = bag,
 	shop = shop,
 	wheel = wheel,
+	rebirth = rebirth,
 }
 
 function Nudges.keys(): { string }

@@ -6,7 +6,7 @@ local Config = require("./Config")
 local Throw = {}
 
 function Throw.strengthAt(level: number): number
-	return 40 * 1.6 ^ level
+	return 40 * 1.35 ^ level
 end
 
 function Throw.distance(strength: number, charge: number): number

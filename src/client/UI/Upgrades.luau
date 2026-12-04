@@ -9,6 +9,7 @@ local Config = require(Shared.Logic.Config)
 local Economy = require(Shared.Logic.Economy)
 local Format = require(Shared.Logic.Format)
 local Throw = require(Shared.Logic.Throw)
+local Rebirth = require(Shared.Logic.Rebirth)
 local Remotes = require(Shared.Remotes)
 local Theme = require(script.Parent.Theme)
 local Panels = require(script.Parent.Panels)
@@ -75,7 +76,7 @@ local function render(state: Store.State)
 	local cost = Economy.strengthCost(level)
 	strengthCard.title.Text = `Force · niveau {level}`
 	-- Même règle que ThrowService : le pass x2 Force double la portée.
-	local rangeMult = if state.passes.strength2x == true then 2 else 1
+	local rangeMult = (if state.passes.strength2x == true then 2 else 1) * Rebirth.strengthMult(state.rebirths)
 	strengthCard.line1.Text = `Portée max : {Format.number(Throw.strengthAt(level) * rangeMult)} m · record {Format.number(
 		state.maxDistance
 	)} m`

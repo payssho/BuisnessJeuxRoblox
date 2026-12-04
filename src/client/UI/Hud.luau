@@ -2,7 +2,9 @@
 -- HUD en haut à gauche : pièces, revenu/s, portée max, météo ; boutons Sac / Jardin / Améliorer,
 -- puis Quêtes / Cadeau / Boutique, puis Pass / Roue (Pass Saison et roue de la chance, demi-largeur ; Cadeau en doré quand le cadeau du jour est disponible, Boutique
 -- toujours dorée). Badge « VIP » sur le cadre des stats si le pass est possédé ; bouton « Auto : ON/OFF »
--- sous le menu, visible seulement avec le pass Lancer auto (état gardé par le serveur).
+-- dans la rangée Pass / Roue, visible seulement avec le pass Lancer auto (état gardé par le serveur).
+-- Une 4e rangée « Renaissance » (pleine largeur) apparaît quand le coût approche (Rebirth.visible) : à 667×375
+-- (UIScale 0,75) le HUD fait alors 432 unités de haut, soit 324 px pour 339 disponibles sous la barre Roblox.
 -- Quand les pièces augmentent, un « +N » s'envole à côté du compteur ; les vrais gains font voler des pièces
 -- jusqu'au compteur (RewardFx). Flèches rouges sur les boutons quand une action utile est possible (Nudge).
 
@@ -13,6 +15,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Format = require(Shared.Logic.Format)
 local Remotes = require(Shared.Remotes)
 local Throw = require(Shared.Logic.Throw)
+local Rebirth = require(Shared.Logic.Rebirth)
 local Theme = require(script.Parent.Theme)
 local Labels = require(script.Parent.Labels)
 local Panels = require(script.Parent.Panels)
@@ -39,6 +42,8 @@ local shopButton: TextButton
 local seasonButton: TextButton
 local wheelButton: TextButton
 local autoButton: TextButton
+local rebirthButton: TextButton
+local menu4: Frame
 local vipBadge: Frame
 local dailyReady = false
 local menuButtons: { TextButton } = {}
@@ -112,6 +117,7 @@ local function refreshMenuColors()
 			elseif button == shopButton then Theme.Colors.coin
 			elseif button == seasonButton then Theme.Colors.secondary
 			elseif button == wheelButton then Theme.Rarity.epic
+			elseif button == rebirthButton then Theme.Rarity.mythic
 			else Theme.Colors.panelLight
 	end
 end
@@ -120,7 +126,7 @@ local function render(state: Store.State)
 	coinsLabel.Text = Format.number(state.coins)
 	incomeLabel.Text = `+{Format.number(state.incomePerSecond)}/s`
 	-- Même règle que ThrowService : le pass x2 Force double la portée.
-	local rangeMult = if state.passes.strength2x == true then 2 else 1
+	local rangeMult = (if state.passes.strength2x == true then 2 else 1) * Rebirth.strengthMult(state.rebirths)
 	rangeLabel.Text = `Portée {Format.number(Throw.strengthAt(state.strengthLevel) * rangeMult)} m`
 	bagButton.Text = `Sac {#state.bag}`
 	local status = state.dailyStatus
@@ -129,6 +135,8 @@ local function render(state: Store.State)
 	local passes = state.passes
 	vipBadge.Visible = passes.vip == true
 	autoButton.Visible = passes.autoThrow == true
+	-- Rangée Renaissance : seulement quand le coût approche ou après une première renaissance (hauteur du HUD).
+	menu4.Visible = Rebirth.visible(state.coins, state.rebirths)
 	-- Rangée Pass / Roue : trois boutons avec « Auto », deux sans.
 	local perRow = if autoButton.Visible then 3 else 2
 	local rowWidth = UDim2.new(0, (WIDTH - (perRow - 1) * MENU_GAP) / perRow, 0, Theme.BUTTON_HEIGHT)
@@ -238,6 +246,14 @@ function Hud.build(parent: Instance)
 	menu2.Parent = column
 	Theme.list(menu2, Enum.FillDirection.Horizontal, MENU_GAP)
 
+	menu4 = Instance.new("Frame")
+	menu4.Name = "Menu4"
+	menu4.BackgroundTransparency = 1
+	menu4.Size = UDim2.fromOffset(WIDTH, Theme.BUTTON_HEIGHT)
+	menu4.LayoutOrder = 5
+	menu4.Visible = false
+	menu4.Parent = column
+
 	local menu3 = Instance.new("Frame")
 	menu3.Name = "Menu3"
 	menu3.BackgroundTransparency = 1
@@ -255,12 +271,14 @@ function Hud.build(parent: Instance)
 		menuButton(menu2, 3, Labels.Menu.shop, "shop"),
 		menuButton(menu3, 1, Labels.Menu.season, "season", 3),
 		menuButton(menu3, 2, Labels.Menu.wheel, "wheel", 3),
+		menuButton(menu4, 1, Labels.Menu.rebirth, "rebirth", 1),
 	}
 	bagButton = menuButtons[1]
 	dailyButton = menuButtons[5]
 	shopButton = menuButtons[6]
 	seasonButton = menuButtons[7]
 	wheelButton = menuButtons[8]
+	rebirthButton = menuButtons[9]
 	-- Flèches rouges (clés de Nudges.compute).
 	Nudge.attach(menuButtons[1], "bag")
 	Nudge.attach(menuButtons[3], "upgrades")
@@ -269,6 +287,7 @@ function Hud.build(parent: Instance)
 	Nudge.attach(menuButtons[6], "shop")
 	Nudge.attach(menuButtons[7], "season")
 	Nudge.attach(wheelButton, "wheel")
+	Nudge.attach(rebirthButton, "rebirth")
 	shopButton.BackgroundColor3 = Theme.Colors.coin
 	seasonButton.BackgroundColor3 = Theme.Colors.secondary
 	wheelButton.BackgroundColor3 = Theme.Rarity.epic

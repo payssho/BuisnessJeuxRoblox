@@ -58,7 +58,14 @@ local function refreshSign(player: Player)
 	if plot == nil or data == nil then
 		return
 	end
-	local title = if Season.hasTitle(data.season, Clock.now()) then Config.Season.TITLE else nil
+	local titles = {}
+	if data.rebirths > 0 then
+		table.insert(titles, `Renaissance {data.rebirths}`)
+	end
+	if Season.hasTitle(data.season, Clock.now()) then
+		table.insert(titles, Config.Season.TITLE)
+	end
+	local title = if #titles > 0 then table.concat(titles, " · ") else nil
 	local text = World.ownerSignText(player.DisplayName, title)
 	if lastSignText[player] ~= text then
 		lastSignText[player] = text

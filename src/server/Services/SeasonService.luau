@@ -115,7 +115,7 @@ local function onClaim(player: Player, rawTier: any, rawTrack: any)
 			failure = "bag_full"
 			return
 		end
-		local boosts = Entitlements.incomeBoosts(player, data.coinsBoostUntil, os.time())
+		local boosts = Entitlements.incomeBoosts(player, data.coinsBoostUntil, os.time(), data.rebirths)
 		local income = Economy.incomePerSecond(data.garden, os.time(), boosts)
 		-- Tout est calculé avant la marque : une erreur dans apply ne marque pas le palier.
 		local given = apply(data, reward, income, now)

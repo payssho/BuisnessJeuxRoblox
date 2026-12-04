@@ -60,7 +60,7 @@ for key, id in M.Passes do
 end
 
 local function incomeOf(player: Player, data: Profile, now: number): number
-	return Economy.incomePerSecond(data.garden, now, Entitlements.incomeBoosts(player, data.coinsBoostUntil, now))
+	return Economy.incomePerSecond(data.garden, now, Entitlements.incomeBoosts(player, data.coinsBoostUntil, now, data.rebirths))
 end
 
 local function luckOf(player: Player, data: Profile, now: number): number

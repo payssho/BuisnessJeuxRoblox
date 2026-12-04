@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared").Logic.Config)
 local Economy = require(ReplicatedStorage:WaitForChild("Shared").Logic.Economy)
+local Rebirth = require(ReplicatedStorage:WaitForChild("Shared").Logic.Rebirth)
 
 export type Boosts = {
 	coins2x: boolean,
@@ -44,14 +45,16 @@ function Entitlements.get(player: Player): Boosts
 	}
 end
 
--- Boosts de revenu du joueur à l'instant now (pass x2, bonus ami/groupe, boost x3 de 10 min tiré du profil).
-function Entitlements.incomeBoosts(player: Player, coinsBoostUntil: number, now: number): Economy.IncomeBoosts
+-- Boosts de revenu du joueur à l'instant now (pass x2, bonus ami/groupe, boost x3 de 10 min tiré du profil,
+-- multiplicateur de Renaissance : rebirths = data.rebirths).
+function Entitlements.incomeBoosts(player: Player, coinsBoostUntil: number, now: number, rebirths: number): Economy.IncomeBoosts
 	local flags = byPlayer[player] or {}
 	return {
 		coins2x = flags.coins2x == true,
 		friend = flags.friend == true,
 		group = flags.group == true,
 		coins3x = coinsBoostUntil > now,
+		rebirthMult = Rebirth.incomeMult(rebirths),
 	}
 end
 

@@ -14,8 +14,9 @@ return {
 	["strengthAt(0) vaut 40"] = function()
 		expect(Throw.strengthAt(0)):toBe(40)
 	end,
-	["strengthAt croit de 1.6 par niveau"] = function()
-		expect(Throw.strengthAt(2)):toBeCloseTo(40 * 2.56)
+	["strengthAt croit de 1.35 par niveau"] = function()
+		expect(Throw.strengthAt(2)):toBeCloseTo(40 * 1.8225)
+		expect(Throw.strengthAt(10)):toBeCloseTo(40 * 1.35 ^ 10)
 	end,
 	["distance charge pleine, nulle, bornee"] = function()
 		expect(Throw.distance(40, 1)):toBe(40)

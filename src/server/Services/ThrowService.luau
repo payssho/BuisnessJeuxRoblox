@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Throw = require(Shared.Logic.Throw)
 local Wheel = require(Shared.Logic.Wheel)
+local Rebirth = require(Shared.Logic.Rebirth)
 local Economy = require(Shared.Logic.Economy)
 local Validate = require(Shared.Logic.Validate)
 local Remotes = require(Shared.Remotes)
@@ -47,6 +48,7 @@ function ThrowService.performThrow(player: Player, charge: number, opts: { auto:
 	if boosts.strength2x then
 		strength *= 2
 	end
+	strength *= Rebirth.strengthMult(profile.rebirths)
 	local distance = Throw.distance(strength, charge)
 
 	local luck = Economy.luck({

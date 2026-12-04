@@ -39,6 +39,7 @@ Labels.Error = {
 	season_bad_track = "Piste invalide",
 	wheel_no_spin = "Pas de tour de roue disponible",
 	paid_random_restricted = "Achat indisponible pour ton compte",
+	rebirth_not_ready = "Pas assez de pièces pour renaître",
 } :: { [string]: string }
 
 -- Vente (sac) et retrait (jardin).
@@ -73,6 +74,7 @@ Labels.Menu = {
 	shop = "Boutique",
 	season = "Pass",
 	wheel = "Roue",
+	rebirth = "Renaissance",
 }
 
 -- Boutique : nom et effet de chaque pass / produit (clés de Config.Monetization).
@@ -163,6 +165,28 @@ Labels.Season = {
 	gotGoldenMany = "Tes %d prochaines plantes seront Dorées !",
 	gotTitle = "Titre « %s » affiché sur ta parcelle",
 }
+
+-- Renaissance : panneau et confirmation en deux temps.
+Labels.Rebirth = {
+	title = "Renaissance",
+	count = "Renaissances faites : %d",
+	progress = "%s / %s pièces",
+	ready = "Tu peux renaître !",
+	lostTitle = "Tu perds",
+	lost = "Pièces, niveau de Force, cases du jardin, jardin et sac",
+	keptTitle = "Tu gardes",
+	kept = "Passes, Pass Saison, roue, quêtes, cadeau du jour, record",
+	gainTitle = "Tu gagnes pour toujours",
+	gainIncome = "Revenu : x%s  ->  x%s",
+	gainStrength = "Force : x%s  ->  x%s",
+	gainOther = "+1 tour de roue, +%d XP de saison, titre sur ta parcelle",
+	button = "Renaître",
+	locked = "Il manque %s pièces",
+	confirmTitle = "Sûr de vouloir renaître ?",
+	confirmYes = "Oui, je renais",
+	confirmNo = "Annuler",
+	done = "Renaissance %d ! Revenu x%s, Force x%s",
+} :: { [string]: string }
 
 -- Roue de la chance. segments : nom court (sur la roue) et description (liste des probabilités).
 Labels.Wheel = {
