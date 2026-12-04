@@ -42,7 +42,7 @@ local confirmToken = 0
 local lastClick = -math.huge
 
 local function mult(n: number): string
-	return Format.number(n)
+	return Format.multiplier(n)
 end
 
 local function setConfirming(on: boolean)
@@ -73,10 +73,6 @@ local function render(state: Store.State)
 	Nudge.mark(mainButton, can)
 	if confirming and not can then
 		setConfirming(false)
-	end
-	if confirming then
-		-- Les gains annoncés dépendent de n : ils sont recalculés ci-dessous, la confirmation les montre aussi.
-		confirmTitle.Text = Labels.Rebirth.confirmTitle
 	end
 end
 
@@ -139,21 +135,21 @@ function RebirthUI.build()
 
 	statusLabel = textLine(content, 3, "", Theme.Colors.textDim, 17)
 
-	textLine(content, 4, Labels.Rebirth.gainTitle, Theme.Colors.income, 19)
-	gainIncome = textLine(content, 5, "", Theme.Colors.text, 17)
-	gainStrength = textLine(content, 6, "", Theme.Colors.text, 17)
-	textLine(content, 7, string.format(Labels.Rebirth.gainOther, Rebirth.SEASON_XP), Theme.Colors.text, 17, 40)
-	textLine(content, 8, Labels.Rebirth.lostTitle, Theme.Colors.danger, 19)
-	textLine(content, 9, Labels.Rebirth.lost, Theme.Colors.text, 17, 40)
-	textLine(content, 10, Labels.Rebirth.keptTitle, Theme.Colors.secondary, 19)
-	textLine(content, 11, Labels.Rebirth.kept, Theme.Colors.text, 17, 40)
+	textLine(content, 5, Labels.Rebirth.gainTitle, Theme.Colors.income, 19)
+	gainIncome = textLine(content, 6, "", Theme.Colors.text, 17)
+	gainStrength = textLine(content, 7, "", Theme.Colors.text, 17)
+	textLine(content, 8, string.format(Labels.Rebirth.gainOther, Rebirth.SEASON_XP), Theme.Colors.text, 17, 40)
+	textLine(content, 9, Labels.Rebirth.lostTitle, Theme.Colors.danger, 19)
+	textLine(content, 10, Labels.Rebirth.lost, Theme.Colors.text, 17, 40)
+	textLine(content, 11, Labels.Rebirth.keptTitle, Theme.Colors.secondary, 19)
+	textLine(content, 12, Labels.Rebirth.kept, Theme.Colors.text, 17, 40)
 
-	-- Zone de boutons : « Renaître » OU la confirmation, jamais les deux.
+	-- Zone de boutons (juste sous la barre, visible sans défiler) : « Renaître » OU la confirmation, jamais les deux.
 	local actions = Instance.new("Frame")
 	actions.Name = "Actions"
 	actions.BackgroundTransparency = 1
 	actions.Size = UDim2.new(1, 0, 0, Theme.BUTTON_HEIGHT * 2 + 34)
-	actions.LayoutOrder = 12
+	actions.LayoutOrder = 4
 	actions.Parent = content
 
 	mainButton = Theme.button({

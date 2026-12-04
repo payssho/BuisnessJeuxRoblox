@@ -91,4 +91,12 @@ return {
 		expect(Economy.incomePerSecond(g, NOW, { coins2x = true, friend = false, group = false, coins3x = true, rebirthMult = 2 })):toBe(60)
 		expect(Economy.incomePerSecond(g, NOW, { coins2x = false, friend = false, group = false, rebirthMult = nil })):toBe(5)
 	end,
+	["coûts très élevés : finis aux niveaux réalistes, infinis sans erreur au-delà"] = function()
+		local f = Economy.strengthCost(60)
+		expect(f == f and f < math.huge and f > 0):toBe(true)
+		local g = Economy.slotCost(40)
+		expect(g == g and g < math.huge and g > 0):toBe(true)
+		expect(Economy.strengthCost(1e6) == math.huge):toBe(true)
+		expect(Economy.slotCost(1e6) == math.huge):toBe(true)
+	end,
 }

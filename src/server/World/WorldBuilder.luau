@@ -5,6 +5,7 @@
 -- 6 parcelles de 30 emplacements. Budget : moins de 1 500 parts au total.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -20,6 +21,8 @@ local HUB_DEPTH = 125 -- la place s'étend de Z = -HUB_DEPTH à 0
 local HUB_HALF_WIDTH = 80
 local SPAWN_POSITION = Vector3.new(0, 0.5, -4)
 local DECOR_MIN_X = 27 -- le décor reste hors du couloir de lancer
+local DECOR_EDGE = LANE_HALF_WIDTH + 1 -- bord intérieur minimal de tout objet de décor (|x| - demi-étendue)
+local MARKER_CLEAR = 28 -- bord intérieur des grosses formes (dunes, mares) : à l'écart des panneaux de distance (x = ±23)
 -- Distances réelles (m) des panneaux le long du couloir.
 local MARKER_DISTANCES = { 50, 200, 300, 400, 1000, 5000, 20000, 100000, 500000, 2000000, 5000000 }
 
@@ -58,10 +61,13 @@ local function makePart(parent: Instance, props: PartProps): Part
 	part.Anchored = true
 	part.TopSurface = Enum.SurfaceType.Smooth
 	part.BottomSurface = Enum.SurfaceType.Smooth
-	if props.shape then
+	local size = props.size
+	local flattened = props.shape == Enum.PartType.Ball
+		and (math.abs(size.X - size.Y) > 0.001 or math.abs(size.X - size.Z) > 0.001)
+	if props.shape and not flattened then
 		part.Shape = props.shape
 	end
-	part.Size = props.size
+	part.Size = size
 	part.CFrame = props.cframe
 	part.Color = props.color
 	part.Material = props.material or Enum.Material.SmoothPlastic
@@ -71,8 +77,25 @@ local function makePart(parent: Instance, props: PartProps): Part
 		part.CanQuery = false
 		part.CanTouch = false
 	end
+	if flattened then
+		-- Roblox force les Ball à une taille uniforme : un bloc + SpecialMesh sphère honore la Size (sphère aplatie).
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = part
+	end
 	part.Parent = parent
 	return part
+end
+
+-- Demi-étendue en X d'un rectangle w × l tourné de angle (rad) autour de Y.
+local function yawHalfX(w: number, l: number, angle: number): number
+	return (math.abs(math.cos(angle)) * w + math.abs(math.sin(angle)) * l) / 2
+end
+
+-- Écarte x du couloir : garde le côté, impose |x| - half >= edge.
+local function outsideX(x: number, half: number, edge: number?): number
+	local side = if x < 0 then -1 else 1
+	return side * math.max(math.abs(x), half + (edge or DECOR_EDGE))
 end
 
 -- Texte sur la face avant (LookVector) d'une Part.
@@ -312,10 +335,12 @@ local function decorateDesert(parent: Instance, rng: Random, zFrom: number, zTo:
 	local sand = rgb(World.BiomeColors.desert)
 	scatter(16, rng, zFrom, zTo, function(p)
 		local d = rng:NextNumber(14, 30)
+		local angle = rng:NextNumber(0, math.pi)
+		local x = outsideX(p.X, yawHalfX(d * 1.8, d, angle), MARKER_CLEAR)
 		makePart(parent, {
 			name = "Dune",
 			size = Vector3.new(d * 1.8, d * 0.6, d),
-			cframe = CFrame.new(p.X, -d * 0.18, p.Z) * CFrame.Angles(0, rng:NextNumber(0, math.pi), 0),
+			cframe = CFrame.new(x, -d * 0.18, p.Z) * CFrame.Angles(0, angle, 0),
 			color = shade(sand, rng:NextNumber(0.9, 1.05)),
 			material = Enum.Material.Sand,
 			shape = Enum.PartType.Ball,
@@ -329,11 +354,15 @@ local function decorateMarais(parent: Instance, rng: Random, zFrom: number, zTo:
 	local pools: { Vector3 } = {}
 	scatter(12, rng, zFrom, zTo, function(p)
 		local w, l = rng:NextNumber(14, 30), rng:NextNumber(14, 30)
-		table.insert(pools, p)
+		local angle = rng:NextNumber(0, math.pi)
+		-- Roseaux (±10) et nénuphar restent groupés avec la mare : on écarte le groupe entier.
+		local x = outsideX(p.X, math.max(yawHalfX(w, l, angle), 11), MARKER_CLEAR)
+		local center = Vector3.new(x, p.Y, p.Z)
+		table.insert(pools, center)
 		makePart(parent, {
 			name = "Water",
 			size = Vector3.new(w, 0.3, l),
-			cframe = CFrame.new(p.X, 0.1, p.Z) * CFrame.Angles(0, rng:NextNumber(0, math.pi), 0),
+			cframe = CFrame.new(center.X, 0.1, center.Z) * CFrame.Angles(0, angle, 0),
 			color = waterColor,
 			material = Enum.Material.SmoothPlastic,
 			transparency = 0.4,
@@ -467,11 +496,14 @@ local function decorateVolcan(parent: Instance, rng: Random, zFrom: number, zTo:
 	for i = 1, 12 do
 		local side = if i % 2 == 0 then -1 else 1
 		local length = rng:NextNumber(30, 60)
+		local width = rng:NextNumber(3, 6)
+		local angle = rng:NextNumber(-0.3, 0.3)
+		local x = outsideX(side * rng:NextNumber(DECOR_MIN_X + 3, 110), yawHalfX(width, length, angle))
 		makePart(parent, {
 			name = "LavaRiver",
-			size = Vector3.new(rng:NextNumber(3, 6), 0.3, length),
-			cframe = CFrame.new(side * rng:NextNumber(DECOR_MIN_X + 3, 110), 0.15, rng:NextNumber(zFrom + 14 + length / 2, zTo - length / 2))
-				* CFrame.Angles(0, rng:NextNumber(-0.3, 0.3), 0),
+			size = Vector3.new(width, 0.3, length),
+			cframe = CFrame.new(x, 0.15, rng:NextNumber(zFrom + 14 + length / 2, zTo - length / 2))
+				* CFrame.Angles(0, angle, 0),
 			color = lava,
 			material = Enum.Material.Neon,
 			solid = false,
@@ -517,12 +549,18 @@ local function decorateCiel(parent: Instance, rng: Random, zFrom: number, zTo: n
 	-- Îlots de nuages flottants : 3 boules aplaties par îlot, hors du couloir.
 	scatter(26, rng, zFrom, zTo, function(p)
 		local y = rng:NextNumber(8, 40)
-		for k = 1, 3 do
-			local d = rng:NextNumber(7, 14)
+		local diameters = { rng:NextNumber(7, 14), rng:NextNumber(7, 14), rng:NextNumber(7, 14) }
+		-- L'îlot (3 boules) bouge en bloc : étendue max en X depuis p, puis écart du couloir.
+		local reach = 0
+		for k, d in diameters do
+			reach = math.max(reach, math.abs((k - 2) * d * 0.6) + d * 0.75)
+		end
+		local origin = Vector3.new(outsideX(p.X, reach), p.Y, p.Z)
+		for k, d in diameters do
 			makePart(parent, {
 				name = "CloudIsland",
 				size = Vector3.new(d * 1.5, d * 0.55, d),
-				cframe = CFrame.new(p + Vector3.new((k - 2) * d * 0.6, y + rng:NextNumber(-1, 1), rng:NextNumber(-3, 3))),
+				cframe = CFrame.new(origin + Vector3.new((k - 2) * d * 0.6, y + rng:NextNumber(-1, 1), rng:NextNumber(-3, 3))),
 				color = shade(white, rng:NextNumber(0.94, 1)),
 				material = Enum.Material.SmoothPlastic,
 				shape = Enum.PartType.Ball,
@@ -556,7 +594,7 @@ local function decorateCiel(parent: Instance, rng: Random, zFrom: number, zTo: n
 	end)
 end
 
--- Garde-fou : aucun décor ne déborde dans le couloir de lancer (|x| < LANE_HALF_WIDTH). L'étendue en X
+-- Garde-fou (le décor est déjà placé hors couloir par outsideX ; filet de sécurité, avertit seulement en Studio) : aucun décor ne déborde dans le couloir de lancer (|x| < LANE_HALF_WIDTH). L'étendue en X
 -- de chaque part (taille et rotation) est calculée ; une part qui dépasse est repoussée vers l'extérieur.
 -- Renvoie la plus grande intrusion constatée (studs) avant correction.
 local function keepOutOfLane(decor: Instance): number
@@ -706,7 +744,7 @@ local function buildBiomeStrip(parent: Instance, strip: { id: string, from: numb
 		decor.Parent = folder
 		decorate(decor, rng, strip.from, strip.to)
 		local worst = keepOutOfLane(decor)
-		if worst > 0 then
+		if worst > 0 and RunService:IsStudio() then
 			warn(`[WorldBuilder] décor {biome.name} repoussé hors du couloir (intrusion max {worst} studs)`)
 		end
 	end

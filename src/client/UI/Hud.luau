@@ -3,8 +3,8 @@
 -- puis Quêtes / Cadeau / Boutique, puis Pass / Roue (Pass Saison et roue de la chance, demi-largeur ; Cadeau en doré quand le cadeau du jour est disponible, Boutique
 -- toujours dorée). Badge « VIP » sur le cadre des stats si le pass est possédé ; bouton « Auto : ON/OFF »
 -- dans la rangée Pass / Roue, visible seulement avec le pass Lancer auto (état gardé par le serveur).
--- Une 4e rangée « Renaissance » (pleine largeur) apparaît quand le coût approche (Rebirth.visible) : à 667×375
--- (UIScale 0,75) le HUD fait alors 432 unités de haut, soit 324 px pour 339 disponibles sous la barre Roblox.
+-- Le bouton « Renaissance » (dans la rangée Pass / Roue / Auto) apparaît quand le coût approche (Rebirth.visible) :
+-- pas de rangée en plus, la colonne reste aussi courte qu'avant (4 boutons de 63 unités de large au plus).
 -- Quand les pièces augmentent, un « +N » s'envole à côté du compteur ; les vrais gains font voler des pièces
 -- jusqu'au compteur (RewardFx). Flèches rouges sur les boutons quand une action utile est possible (Nudge).
 
@@ -43,7 +43,6 @@ local seasonButton: TextButton
 local wheelButton: TextButton
 local autoButton: TextButton
 local rebirthButton: TextButton
-local menu4: Frame
 local vipBadge: Frame
 local dailyReady = false
 local menuButtons: { TextButton } = {}
@@ -136,12 +135,14 @@ local function render(state: Store.State)
 	vipBadge.Visible = passes.vip == true
 	autoButton.Visible = passes.autoThrow == true
 	-- Rangée Renaissance : seulement quand le coût approche ou après une première renaissance (hauteur du HUD).
-	menu4.Visible = Rebirth.visible(state.coins, state.rebirths)
-	-- Rangée Pass / Roue : trois boutons avec « Auto », deux sans.
-	local perRow = if autoButton.Visible then 3 else 2
+	rebirthButton.Visible = Rebirth.visible(state.coins, state.rebirths)
+	-- Rangée Pass / Roue / Auto / Renaissance : 2 à 4 boutons selon ce qui est visible (≥ 60 px chacun).
+	local perRow = 2 + (if autoButton.Visible then 1 else 0) + (if rebirthButton.Visible then 1 else 0)
 	local rowWidth = UDim2.new(0, (WIDTH - (perRow - 1) * MENU_GAP) / perRow, 0, Theme.BUTTON_HEIGHT)
 	seasonButton.Size = rowWidth
 	wheelButton.Size = rowWidth
+	autoButton.Size = rowWidth
+	rebirthButton.Size = rowWidth
 	local autoOn = state.autoThrowOn == true
 	autoButton.Text = string.format(Labels.Shop.auto, if autoOn then Labels.Shop.on else Labels.Shop.off)
 	autoButton.BackgroundColor3 = if autoOn then Theme.Colors.primary else Theme.Colors.panelLight
@@ -246,14 +247,6 @@ function Hud.build(parent: Instance)
 	menu2.Parent = column
 	Theme.list(menu2, Enum.FillDirection.Horizontal, MENU_GAP)
 
-	menu4 = Instance.new("Frame")
-	menu4.Name = "Menu4"
-	menu4.BackgroundTransparency = 1
-	menu4.Size = UDim2.fromOffset(WIDTH, Theme.BUTTON_HEIGHT)
-	menu4.LayoutOrder = 5
-	menu4.Visible = false
-	menu4.Parent = column
-
 	local menu3 = Instance.new("Frame")
 	menu3.Name = "Menu3"
 	menu3.BackgroundTransparency = 1
@@ -271,7 +264,7 @@ function Hud.build(parent: Instance)
 		menuButton(menu2, 3, Labels.Menu.shop, "shop"),
 		menuButton(menu3, 1, Labels.Menu.season, "season", 3),
 		menuButton(menu3, 2, Labels.Menu.wheel, "wheel", 3),
-		menuButton(menu4, 1, Labels.Menu.rebirth, "rebirth", 1),
+		menuButton(menu3, 4, Labels.Menu.rebirth, "rebirth", 4),
 	}
 	bagButton = menuButtons[1]
 	dailyButton = menuButtons[5]
@@ -279,6 +272,7 @@ function Hud.build(parent: Instance)
 	seasonButton = menuButtons[7]
 	wheelButton = menuButtons[8]
 	rebirthButton = menuButtons[9]
+	rebirthButton.Visible = false
 	-- Flèches rouges (clés de Nudges.compute).
 	Nudge.attach(menuButtons[1], "bag")
 	Nudge.attach(menuButtons[3], "upgrades")

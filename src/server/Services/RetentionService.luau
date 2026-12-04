@@ -4,6 +4,7 @@
 -- Toutes les dates passent par Clock.now() (décalable dans Studio avec Config.DEBUG_TIME_OFFSET).
 
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -278,6 +279,9 @@ local function onClaimQuest(player: Player, rawIndex: any)
 	AnalyticsService.logEconomy(player, "Source", reward, data.coins, AnalyticsService.Transaction.Gameplay, "Quest")
 end
 
+local STUDIO_CODE = "TESTRICHE"
+local STUDIO_CODE_REWARD = 1000000
+
 local function onRedeemCode(player: Player, rawCode: any)
 	if type(rawCode) ~= "string" then
 		return
@@ -295,6 +299,14 @@ local function onRedeemCode(player: Player, rawCode: any)
 	end
 	if #rawCode > CODE_MAX_LENGTH then
 		Remotes.Toast:FireClient(player, { kind = "code", ok = false, reason = "unknown" })
+		return
+	end
+	-- Code de test réservé à Studio (répétable) : hors Studio, il se comporte comme un code inconnu.
+	if RunService:IsStudio() and Codes.normalize(rawCode) == STUDIO_CODE then
+		DataService.update(player, function(profile)
+			profile.coins += STUDIO_CODE_REWARD
+		end)
+		Remotes.Toast:FireClient(player, { kind = "code", ok = true, reward = STUDIO_CODE_REWARD })
 		return
 	end
 	local ok, reward, reason = Codes.redeem(data.codes, rawCode, Clock.now())

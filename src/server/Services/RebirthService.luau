@@ -24,8 +24,6 @@ local function onRebirth(player: Player)
 	if not DataService.get(player) then
 		return
 	end
-	lastRebirth[player] = now
-
 	local newCount = 0
 	local applied = DataService.update(player, function(data)
 		-- Pas de yield entre la vérification et la remise à zéro.
@@ -43,6 +41,7 @@ local function onRebirth(player: Player)
 		Remotes.Toast:FireClient(player, { kind = "error", reason = "rebirth_not_ready" })
 		return
 	end
+	lastRebirth[player] = now -- seulement après une renaissance réussie
 	Remotes.Toast:FireClient(player, { kind = "rebirth", n = newCount })
 end
 

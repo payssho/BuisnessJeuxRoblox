@@ -51,4 +51,22 @@ return {
 		end
 		expect(count(2) > count(1)):toBe(true)
 	end,
+	["niveaux très élevés : portée finie jusqu'à 1000, infinie (sans erreur ni NaN) au-delà"] = function()
+		local s = Throw.strengthAt(1000)
+		expect(s == s and s < math.huge):toBe(true)
+		local d = Throw.distance(s, 1)
+		expect(d == d and d < math.huge):toBe(true)
+		local huge = Throw.strengthAt(1e6)
+		expect(huge == math.huge):toBe(true)
+		local far = Throw.distance(huge, 1)
+		expect(far == math.huge):toBe(true)
+		expect(Throw.biomeAt(far)):toBe("ciel")
+	end,
+	["NaN : aucune erreur, biome de départ"] = function()
+		local nan = 0 / 0
+		expect(type(Throw.strengthAt(nan))):toBe("number")
+		expect(type(Throw.distance(nan, nan))):toBe("number")
+		expect(type(Throw.distance(100, nan))):toBe("number")
+		expect(Throw.biomeAt(Throw.distance(nan, 0.5))):toBe(Throw.biomeAt(0))
+	end,
 }

@@ -126,4 +126,12 @@ return {
 		expect(Config.GIANT_CHANCE):toBe(0.05)
 		expect(Config.Mutations.giant ~= nil):toBeTruthy()
 	end,
+	["biome : distances géantes et NaN ne font pas d'erreur"] = function()
+		local Throw = require("../src/shared/Logic/Throw")
+		expect(Throw.biomeAt(5000000)):toBe("ciel")
+		expect(Throw.biomeAt(1e300)):toBe("ciel")
+		expect(Throw.biomeAt(math.huge)):toBe("ciel")
+		expect(Throw.biomeAt(0 / 0)):toBe(Config.Biomes[1].id)
+		expect(Throw.biomeAt(-5)):toBe(Config.Biomes[1].id)
+	end,
 }

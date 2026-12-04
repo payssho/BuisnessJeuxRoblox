@@ -67,4 +67,13 @@ return {
 		expect(Format.percent(1.43)):toBe("1,4 %")
 		expect(Format.percent(0)):toBe("0 %")
 	end,
+	["multiplier : virgule française, zéros de fin retirés"] = function()
+		expect(Format.multiplier(1)):toBe("1")
+		expect(Format.multiplier(1.5)):toBe("1,5")
+		expect(Format.multiplier(1.15)):toBe("1,15")
+		expect(Format.multiplier(2.5)):toBe("2,5")
+		expect(Format.multiplier(10)):toBe("10")
+		expect(Format.multiplier(0 / 0)):toBe("1")
+		expect(Format.multiplier(nil)):toBe("1")
+	end,
 }

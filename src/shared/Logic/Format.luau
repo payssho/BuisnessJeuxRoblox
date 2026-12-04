@@ -41,6 +41,19 @@ function Format.number(n: number): string
 	return sign .. tostring(whole)
 end
 
+-- Multiplicateur : jusqu'à 2 décimales, zéros de fin retirés, virgule française (1 -> "1", 1.5 -> "1,5").
+-- Nil, NaN ou infini : "1".
+function Format.multiplier(n: number?): string
+	if type(n) ~= "number" or n ~= n or n == math.huge or n == -math.huge then
+		return "1"
+	end
+	local text = string.format("%.2f", n)
+	text = string.gsub(text, "0+$", "")
+	text = string.gsub(text, "%.$", "")
+	text = string.gsub(text, "%.", ",")
+	return text
+end
+
 -- Durée courte en français : "45 s", "4 min 5 s", "2 h 3 min". Négatif ou NaN : "0 s".
 function Format.duration(seconds: number): string
 	if seconds ~= seconds or seconds <= 0 then
