@@ -66,6 +66,7 @@ local function snapshot(player: Player, data: Profile): { [string]: any }
 	out.slotBonus = Entitlements.slotBonus(player)
 	out.autoThrowOn = Entitlements.flag(player, "autoOn")
 	out.luckBoostUntil = data.luckBoostUntil
+	out.paidLuckUntil = data.paidLuckUntil
 	-- Pass Saison : vue réconcilie avec la saison en cours (sans toucher au profil), boost x3 et Dorée en attente.
 	out.season = Season.reconcile(table.clone(data.season), Clock.now())
 	out.coinsBoostUntil = data.coinsBoostUntil

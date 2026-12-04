@@ -5,7 +5,7 @@ local Config = require("./Config")
 
 export type PlantState = { id: string, mutations: { string }, plantedAt: number, readyAt: number }
 export type IncomeBoosts = { coins2x: boolean, friend: boolean, group: boolean, coins3x: boolean?, rebirthMult: number? }
-export type LuckBoosts = { vip: boolean, superLuck: boolean, luckBoostUntil: number }
+export type LuckBoosts = { vip: boolean, superLuck: boolean, luckBoostUntil: number, paidLuckUntil: number? }
 
 local Economy = {}
 
@@ -88,17 +88,18 @@ function Economy.packCoins(floor: number, seconds: number, incomePerSecond: numb
 end
 
 -- Multiplicateur de chance effectif. restricted = objets aléatoires payants restreints (PolicyService) :
--- le +20 % du VIP (avantage mixte) est alors ignoré ; Super Chance et boosts temporaires restent honorés
--- (déjà acquis, plus vendus à ce joueur).
+-- toute chance achetée en Robux est ignorée (VIP +20 %, Super Chance, boost payant paidLuckUntil) ;
+-- la chance gratuite (roue, saison : luckBoostUntil) reste. Un seul x2 temporel, jamais cumulé.
 function Economy.luck(boosts: LuckBoosts, now: number, restricted: boolean?): number
 	local luck = 1
 	if boosts.vip and restricted ~= true then
 		luck *= 1.2
 	end
-	if boosts.superLuck then
+	if boosts.superLuck and restricted ~= true then
 		luck *= 2
 	end
-	if boosts.luckBoostUntil > now then
+	local paid = restricted ~= true and (boosts.paidLuckUntil or 0) > now
+	if boosts.luckBoostUntil > now or paid then
 		luck *= 2
 	end
 	return luck

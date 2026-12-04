@@ -88,7 +88,7 @@ local function shop(state: State, ctx: Context): boolean
 	if last == nil or ctx.now - last >= Nudges.RARE_WINDOW or ctx.now < last then
 		return false
 	end
-	return num(state.luckBoostUntil, 0) <= ctx.now and num(state.coinsBoostUntil, 0) <= ctx.now
+	return num(state.luckBoostUntil, 0) <= ctx.now and num(state.paidLuckUntil, 0) <= ctx.now and num(state.coinsBoostUntil, 0) <= ctx.now
 end
 
 -- Roue : au moins un tour (gratuit du jour ou en réserve). state.wheelSpins vient du serveur (Logic/Wheel.spinsAvailable).

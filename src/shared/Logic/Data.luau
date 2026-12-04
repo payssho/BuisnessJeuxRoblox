@@ -17,6 +17,7 @@ export type Profile = {
 	receipts: { ids: { [string]: boolean }, order: { string } },
 	starterPackBought: boolean,
 	luckBoostUntil: number,
+	paidLuckUntil: number, -- fin de la chance x2 achetée en Robux (boost 15 min, pack de départ) : ignorée si objets aléatoires payants restreints
 	stats: { throws: number, harvests: number },
 	codes: { [string]: boolean },
 	maxDistance: number,
@@ -47,6 +48,7 @@ function Data.template(): Profile
 		receipts = { ids = {}, order = {} },
 		starterPackBought = false,
 		luckBoostUntil = 0,
+		paidLuckUntil = 0,
 		stats = { throws = 0, harvests = 0 },
 		codes = {},
 		maxDistance = 0,

@@ -55,6 +55,7 @@ function ThrowService.performThrow(player: Player, charge: number, opts: { auto:
 		vip = boosts.vip,
 		superLuck = boosts.superLuck,
 		luckBoostUntil = profile.luckBoostUntil,
+		paidLuckUntil = profile.paidLuckUntil,
 	}, os.time(), Entitlements.paidRandomRestricted(player))
 	local plantId = Throw.rollPlant(distance, luck, nextNumber)
 

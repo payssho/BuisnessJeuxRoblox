@@ -126,14 +126,16 @@ local function currentLuck(state: Store.State?, extra: { vip: boolean?, superLuc
 	local passes = if state then state.passes else {}
 	local restricted = state == nil or state.paidRandomRestricted ~= false
 	local timedUntil = if state and type(state.luckBoostUntil) == "number" then state.luckBoostUntil else 0
+	local paidUntil = if state and type(state.paidLuckUntil) == "number" then state.paidLuckUntil else 0
 	local now = Workspace:GetServerTimeNow()
 	if extra and extra.timed then
-		timedUntil = math.max(timedUntil, now + 1)
+		paidUntil = math.max(paidUntil, now + 1)
 	end
 	return Economy.luck({
 		vip = passes.vip == true or (extra ~= nil and extra.vip == true),
 		superLuck = passes.superLuck == true or (extra ~= nil and extra.superLuck == true),
 		luckBoostUntil = timedUntil,
+		paidLuckUntil = paidUntil,
 	}, now, restricted)
 end
 
@@ -256,7 +258,7 @@ local function renderCard(key: string, card: Card, state: Store.State)
 		card.effect.Text = string.format(L.coinsAmount, Format.number(coins)) .. " · " .. L.items[key].effect
 	elseif key == "luck15" then
 		local now = if type(state.serverTime) == "number" then state.serverTime else os.time()
-		local left = (if type(state.luckBoostUntil) == "number" then state.luckBoostUntil else 0) - now
+		local left = (if type(state.paidLuckUntil) == "number" then state.paidLuckUntil else 0) - now
 		card.effect.Text = if left > 0
 			then string.format(L.luckActive, Format.duration(left))
 			else L.items[key].effect

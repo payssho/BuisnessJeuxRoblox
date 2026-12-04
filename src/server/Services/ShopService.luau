@@ -71,6 +71,7 @@ local function luckOf(player: Player, data: Profile, now: number): number
 		vip = boosts.vip,
 		superLuck = boosts.superLuck,
 		luckBoostUntil = data.luckBoostUntil,
+		paidLuckUntil = data.paidLuckUntil,
 	}, now, Entitlements.paidRandomRestricted(player))
 end
 
@@ -94,14 +95,14 @@ function GRANTS.starter(player, data, now)
 	local extra = if bagFull then seedFallbackCoins(seed) else 0
 	-- Joueur restreint : pas de part « chance » dans le pack (les pièces et la graine restent).
 	local luckSeconds = if Entitlements.paidRandomRestricted(player) then 0 else M.STARTER_LUCK_SECONDS
-	local luckUntil = math.max(now, data.luckBoostUntil) + luckSeconds
+	local luckUntil = math.max(now, data.paidLuckUntil) + luckSeconds
 
 	data.coins += coins + extra
 	if not bagFull then
 		table.insert(data.bag, seed)
 	end
 	if luckSeconds > 0 then
-		data.luckBoostUntil = luckUntil
+		data.paidLuckUntil = luckUntil
 	end
 	data.starterPackBought = true
 	return {
@@ -112,8 +113,8 @@ function GRANTS.starter(player, data, now)
 end
 
 function GRANTS.luck15(_player, data, now)
-	data.luckBoostUntil = math.max(now, data.luckBoostUntil) + M.LUCK_BOOST_SECONDS
-	return { luckSeconds = data.luckBoostUntil - now }
+	data.paidLuckUntil = math.max(now, data.paidLuckUntil) + M.LUCK_BOOST_SECONDS
+	return { luckSeconds = data.paidLuckUntil - now }
 end
 
 function GRANTS.instantGrow(_player, data, now)
