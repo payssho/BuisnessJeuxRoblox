@@ -115,6 +115,8 @@ return {
 		expect(World.ownerSignText(nil)):toBe("Parcelle libre")
 		expect(World.ownerSignText("")):toBe("Parcelle libre")
 		expect(World.ownerSignText("Léa")):toBe("Jardin de Léa")
+		expect(World.ownerSignText("Léa", "Jardinier de saison")):toBe("Jardin de Léa\nJardinier de saison")
+		expect(World.ownerSignText(nil, "Jardinier de saison")):toBe("Parcelle libre")
 	end,
 	["plantVisual : pousse puis mûre, néon légendaire/mythique"] = function()
 		local growing = World.plantVisual({ id = "prairie_epic", readyAt = 200 }, 100)

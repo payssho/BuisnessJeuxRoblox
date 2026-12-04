@@ -22,6 +22,11 @@ export type Profile = {
 	maxDistance: number,
 	firstJoin: number,
 	onboarding: { step: number },
+	season: { id: number, xp: number, free: { [string]: boolean }, premium: { [string]: boolean } },
+	goldenPending: number, -- nombre de prochaines plantes qui seront Dorées (récompenses du pass / roue, cumulables)
+	plantXp: { day: number, xp: number }, -- XP de plantation du jour (plafond Config.Season.PLANT_XP_DAILY_CAP)
+	coinsBoostUntil: number, -- fin du boost « pièces x3 » (unix)
+	wheel: { lastFreeDay: number, bonusSpins: number, biomesSeen: { [string]: boolean } }, -- Logic/Wheel
 }
 
 local Data = {}
@@ -46,6 +51,11 @@ function Data.template(): Profile
 		maxDistance = 0,
 		firstJoin = 0, -- horodatage unix de la première connexion (posé au premier chargement)
 		onboarding = { step = 0 }, -- dernière étape validée de l'entonnoir d'accueil (Logic/Onboarding)
+		season = { id = 0, xp = 0, free = {}, premium = {} }, -- Logic/Season.reconcile le remet à zéro à chaque nouvelle saison
+		goldenPending = 0,
+		plantXp = { day = -1, xp = 0 },
+		coinsBoostUntil = 0,
+		wheel = { lastFreeDay = -1, bonusSpins = 0, biomesSeen = {} }, -- jour du dernier tour gratuit, tours en réserve, biomes déjà fêtés
 	}
 end
 
@@ -88,7 +98,13 @@ function Data.reconcile(saved: any): Profile
 	if type(saved) ~= "table" then
 		return Data.template()
 	end
-	return merge(Data.template(), saved)
+	local out = merge(Data.template(), saved)
+	-- Ancien profil : le booléen nextGolden devient un compteur.
+	if saved.nextGolden == true and out.goldenPending == 0 then
+		out.goldenPending = 1
+	end
+	(out :: any).nextGolden = nil
+	return out
 end
 
 return Data

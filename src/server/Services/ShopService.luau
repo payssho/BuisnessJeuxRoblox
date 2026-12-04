@@ -8,6 +8,7 @@
 
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
+local PolicyService = game:GetService("PolicyService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -22,6 +23,8 @@ local Remotes = require(Shared.Remotes)
 local DataService = require(script.Parent.DataService)
 local Entitlements = require(script.Parent.Entitlements)
 local ThrowService = require(script.Parent.ThrowService)
+local SeasonService = require(script.Parent.SeasonService)
+local RewardGrant = require(script.Parent.RewardGrant)
 local WeatherService = require(script.Parent.WeatherService)
 local AnalyticsService = require(script.Parent.AnalyticsService)
 
@@ -31,6 +34,8 @@ type Summary = { [string]: any }
 
 local M = Config.Monetization
 local OWNERSHIP_RETRY_DELAY = 2
+-- Objets aléatoires payants : affichent leurs probabilités et sont refusés si PolicyService les restreint pour le joueur.
+local PAID_RANDOM = { wheelSpin = true, mysterySeed = true, mysteryTriple = true }
 local TOGGLE_COOLDOWN = 0.3
 
 local ShopService = {}
@@ -55,12 +60,7 @@ for key, id in M.Passes do
 end
 
 local function incomeOf(player: Player, data: Profile, now: number): number
-	local boosts = Entitlements.get(player)
-	return Economy.incomePerSecond(data.garden, now, {
-		coins2x = boosts.coins2x,
-		friend = boosts.friend,
-		group = boosts.group,
-	})
+	return Economy.incomePerSecond(data.garden, now, Entitlements.incomeBoosts(player, data.coinsBoostUntil, now))
 end
 
 local function luckOf(player: Player, data: Profile, now: number): number
@@ -74,8 +74,7 @@ end
 
 -- Valeur en pièces d'une graine qui ne rentre pas dans le sac : revenu/s de la plante × N secondes.
 local function seedFallbackCoins(plantId: string): number
-	local income = Economy.plantIncome({ id = plantId, mutations = {}, plantedAt = 0, readyAt = 0 })
-	return math.max(1, math.floor(income * M.MYSTERY_FALLBACK_SECONDS))
+	return RewardGrant.seedFallbackCoins(plantId)
 end
 
 -- Chaque effet calcule tout AVANT de modifier le profil : une erreur ne laisse pas d'achat à moitié crédité.
@@ -136,16 +135,57 @@ coinPack("coins99")
 coinPack("coins299")
 coinPack("coins999")
 
-function GRANTS.mysterySeed(player, data, now)
+-- Un tirage de graine mystère (chance x2) : dans le sac s'il reste de la place, sinon pièces. Même tirage pour x1 et x3.
+local function rollMystery(player: Player, data: Profile, now: number): (string, number)
 	local luck = luckOf(player, data, now) * M.MYSTERY_LUCK_MULT
 	local plantId = Throw.rollPlant(data.maxDistance, luck, nextNumber)
 	if #data.bag >= Validate.BAG_MAX then
 		local coins = seedFallbackCoins(plantId)
 		data.coins += coins
-		return { coins = coins, rolled = plantId }
+		return plantId, coins
 	end
 	table.insert(data.bag, plantId)
+	return plantId, 0
+end
+
+function GRANTS.mysterySeed(player, data, now)
+	local plantId, coins = rollMystery(player, data, now)
+	if coins > 0 then
+		return { coins = coins, rolled = plantId }
+	end
 	return { plantId = plantId }
+end
+
+-- 3 graines mystère : { plantIds = graines au sac, coins = pièces des graines qui ne rentraient pas }.
+function GRANTS.mysteryTriple(player, data, now)
+	local plantIds = {}
+	local coins = 0
+	for _ = 1, 3 do
+		local plantId, fallback = rollMystery(player, data, now)
+		if fallback > 0 then
+			coins += fallback
+		else
+			table.insert(plantIds, plantId)
+		end
+	end
+	return { plantIds = plantIds, coins = if coins > 0 then coins else nil }
+end
+
+-- Pièces x3 pendant 10 min (cumulable : la durée s'ajoute), se multiplie avec le pass x2.
+function GRANTS.boost3x(_player, data, now)
+	data.coinsBoostUntil = math.max(now, data.coinsBoostUntil) + M.BOOST3X_SECONDS
+	return { coinsBoostSeconds = data.coinsBoostUntil - now }
+end
+
+-- Un tour de roue en plus (réserve de tours, voir WheelService).
+function GRANTS.wheelSpin(_player, data, _now)
+	data.wheel.bonusSpins += 1
+	return { spins = data.wheel.bonusSpins }
+end
+
+-- +5 paliers de saison.
+function GRANTS.seasonSkip(player, data, now)
+	return SeasonService.skip(data, incomeOf(player, data, now))
 end
 
 -- Effets hors profil, après l'enregistrement du reçu. Un échec est signalé, jamais silencieux.
@@ -178,6 +218,11 @@ local function processReceipt(receiptInfo: { [string]: any }): Enum.ProductPurch
 	if key == nil or grant == nil then
 		warn(`[ShopService] produit inconnu {receiptInfo.ProductId} pour {player.Name} ({player.UserId}) : reçu laissé en attente`)
 		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+
+	if PAID_RANDOM[key] and Entitlements.paidRandomRestricted(player) then
+		-- Un achat Robux déjà payé ne se perd jamais : accordé normalement, mais signalé (le client ne propose plus ces achats).
+		warn(`[ShopService] {key} acheté par {player.Name} ({player.UserId}) alors que les objets aléatoires payants sont restreints : accordé quand même`)
 	end
 
 	local summary: Summary? = nil
@@ -301,6 +346,10 @@ local function onStudioBuy(player: Player, key: any)
 	if grant == nil then
 		return
 	end
+	if PAID_RANDOM[key] and Entitlements.paidRandomRestricted(player) then
+		Remotes.Toast:FireClient(player, { kind = "error", reason = "paid_random_restricted" })
+		return
+	end
 	local summary: Summary? = nil
 	local applied = DataService.update(player, function(data)
 		summary = grant(player, data, os.time())
@@ -352,6 +401,31 @@ local function autoThrowTick()
 	end
 end
 
+-- Politique du joueur (PolicyService) ------------------------------------------------------------------
+-- ArePaidRandomItemsRestricted vrai = ni vente ni invite pour wheelSpin / mysterySeed / mysteryTriple.
+-- Appel en échec : restreint en ligne (prudence), libre dans Studio (où le service peut manquer).
+
+local function loadPolicy(player: Player)
+	local restricted = not RunService:IsStudio()
+	for attempt = 1, 2 do
+		local ok, result = pcall(PolicyService.GetPolicyInfoForPlayerAsync, PolicyService, player)
+		if ok and type(result) == "table" then
+			restricted = (result :: any).ArePaidRandomItemsRestricted == true
+			break
+		end
+		if attempt == 1 then
+			task.wait(OWNERSHIP_RETRY_DELAY)
+		else
+			warn(`[ShopService] GetPolicyInfoForPlayerAsync pour {player.Name} ({player.UserId}) : {result} (restreint = {restricted})`)
+		end
+	end
+	if player.Parent ~= Players then
+		return
+	end
+	Entitlements.setPaidRandomRestricted(player, restricted)
+	DataService.pushState(player)
+end
+
 local started = false
 
 function ShopService.start()
@@ -367,6 +441,7 @@ function ShopService.start()
 
 	DataService.onLoaded.Event:Connect(function(player: Player)
 		task.spawn(checkPasses, player)
+		task.spawn(loadPolicy, player)
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		lastToggle[player] = nil

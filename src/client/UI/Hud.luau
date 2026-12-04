@@ -1,9 +1,10 @@
 --!strict
 -- HUD en haut à gauche : pièces, revenu/s, portée max, météo ; boutons Sac / Jardin / Améliorer,
--- puis Quêtes / Cadeau / Boutique (Cadeau en doré quand le cadeau du jour est disponible, Boutique
+-- puis Quêtes / Cadeau / Boutique, puis Pass / Roue (Pass Saison et roue de la chance, demi-largeur ; Cadeau en doré quand le cadeau du jour est disponible, Boutique
 -- toujours dorée). Badge « VIP » sur le cadre des stats si le pass est possédé ; bouton « Auto : ON/OFF »
 -- sous le menu, visible seulement avec le pass Lancer auto (état gardé par le serveur).
--- Quand les pièces augmentent, un « +N » s'envole à côté du compteur.
+-- Quand les pièces augmentent, un « +N » s'envole à côté du compteur ; les vrais gains font voler des pièces
+-- jusqu'au compteur (RewardFx). Flèches rouges sur les boutons quand une action utile est possible (Nudge).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -16,6 +17,9 @@ local Theme = require(script.Parent.Theme)
 local Labels = require(script.Parent.Labels)
 local Panels = require(script.Parent.Panels)
 local Store = require(script.Parent.Store)
+local RewardFx = require(script.Parent.RewardFx)
+local Nudge = require(script.Parent.Nudge)
+local Rewards = require(Shared.Logic.Rewards)
 
 local Hud = {}
 
@@ -32,6 +36,8 @@ local weatherDot: Frame
 local bagButton: TextButton
 local dailyButton: TextButton
 local shopButton: TextButton
+local seasonButton: TextButton
+local wheelButton: TextButton
 local autoButton: TextButton
 local vipBadge: Frame
 local dailyReady = false
@@ -104,6 +110,8 @@ local function refreshMenuColors()
 			then Theme.Colors.primary
 			elseif button == dailyButton and dailyReady then Theme.Colors.coin
 			elseif button == shopButton then Theme.Colors.coin
+			elseif button == seasonButton then Theme.Colors.secondary
+			elseif button == wheelButton then Theme.Rarity.epic
 			else Theme.Colors.panelLight
 	end
 end
@@ -121,11 +129,22 @@ local function render(state: Store.State)
 	local passes = state.passes
 	vipBadge.Visible = passes.vip == true
 	autoButton.Visible = passes.autoThrow == true
+	-- Rangée Pass / Roue : trois boutons avec « Auto », deux sans.
+	local perRow = if autoButton.Visible then 3 else 2
+	local rowWidth = UDim2.new(0, (WIDTH - (perRow - 1) * MENU_GAP) / perRow, 0, Theme.BUTTON_HEIGHT)
+	seasonButton.Size = rowWidth
+	wheelButton.Size = rowWidth
 	local autoOn = state.autoThrowOn == true
 	autoButton.Text = string.format(Labels.Shop.auto, if autoOn then Labels.Shop.on else Labels.Shop.off)
 	autoButton.BackgroundColor3 = if autoOn then Theme.Colors.primary else Theme.Colors.panelLight
 	if lastCoins ~= nil and state.coins > lastCoins then
-		popCoins(state.coins - lastCoins)
+		local gain = state.coins - lastCoins
+		-- Revenu passif et petits gains : le « +N » discret ; vrais gains : pièces qui volent jusqu'au compteur.
+		if Rewards.shouldFly(gain, lastCoins, state.incomePerSecond) then
+			RewardFx.coins(gain, nil, Rewards.isHuge(gain, lastCoins, state.incomePerSecond))
+		else
+			popCoins(gain)
+		end
 	end
 	lastCoins = state.coins
 end
@@ -184,8 +203,9 @@ function Hud.build(parent: Instance)
 	Theme.list(stats, Enum.FillDirection.Vertical, 2)
 	stats.Parent = column
 
-	local _, coins = statRow(stats, 1, Theme.Colors.coin, Theme.Colors.coin, 26)
+	local coinDot, coins = statRow(stats, 1, Theme.Colors.coin, Theme.Colors.coin, 26)
 	coinsLabel = coins
+	RewardFx.setCoinTarget(coinDot, coinsLabel)
 	coinsLabel.Text = "0"
 	-- Calque des « +N » : à droite du nombre de pièces, hors du flux de la liste.
 	popupLayer = Instance.new("Frame")
@@ -218,6 +238,14 @@ function Hud.build(parent: Instance)
 	menu2.Parent = column
 	Theme.list(menu2, Enum.FillDirection.Horizontal, MENU_GAP)
 
+	local menu3 = Instance.new("Frame")
+	menu3.Name = "Menu3"
+	menu3.BackgroundTransparency = 1
+	menu3.Size = UDim2.fromOffset(WIDTH, Theme.BUTTON_HEIGHT)
+	menu3.LayoutOrder = 4
+	menu3.Parent = column
+	Theme.list(menu3, Enum.FillDirection.Horizontal, MENU_GAP)
+
 	menuButtons = {
 		menuButton(menu, 1, "Sac", "bag"),
 		menuButton(menu, 2, "Jardin", "garden"),
@@ -225,22 +253,40 @@ function Hud.build(parent: Instance)
 		menuButton(menu2, 1, Labels.Menu.quests, "quests"),
 		menuButton(menu2, 2, Labels.Menu.daily, "daily"),
 		menuButton(menu2, 3, Labels.Menu.shop, "shop"),
+		menuButton(menu3, 1, Labels.Menu.season, "season", 3),
+		menuButton(menu3, 2, Labels.Menu.wheel, "wheel", 3),
 	}
 	bagButton = menuButtons[1]
 	dailyButton = menuButtons[5]
 	shopButton = menuButtons[6]
+	seasonButton = menuButtons[7]
+	wheelButton = menuButtons[8]
+	-- Flèches rouges (clés de Nudges.compute).
+	Nudge.attach(menuButtons[1], "bag")
+	Nudge.attach(menuButtons[3], "upgrades")
+	Nudge.attach(menuButtons[4], "quests")
+	Nudge.attach(menuButtons[5], "daily")
+	Nudge.attach(menuButtons[6], "shop")
+	Nudge.attach(menuButtons[7], "season")
+	Nudge.attach(wheelButton, "wheel")
 	shopButton.BackgroundColor3 = Theme.Colors.coin
+	seasonButton.BackgroundColor3 = Theme.Colors.secondary
+	wheelButton.BackgroundColor3 = Theme.Rarity.epic
 
 	-- Lancer auto (pass) : bascule côté serveur, l'état revient dans le prochain instantané.
 	autoButton = Theme.button({
 		name = "AutoThrow",
 		text = string.format(Labels.Shop.auto, Labels.Shop.off),
-		width = WIDTH,
+		width = (WIDTH - 2 * MENU_GAP) / 3,
 		textSize = 20,
 		color = Theme.Colors.panelLight,
-		parent = column,
+		parent = menu3,
 	})
-	autoButton.LayoutOrder = 4
+	autoButton.TextScaled = true
+	local autoMax = Instance.new("UITextSizeConstraint")
+	autoMax.MaxTextSize = 20
+	autoMax.Parent = autoButton
+	autoButton.LayoutOrder = 3
 	autoButton.Visible = false
 	Theme.onClick(autoButton, function()
 		Remotes.ToggleAuto:FireServer()

@@ -16,6 +16,7 @@ local Theme = require(script.Parent.Theme)
 local Labels = require(script.Parent.Labels)
 local Panels = require(script.Parent.Panels)
 local Store = require(script.Parent.Store)
+local Nudge = require(script.Parent.Nudge)
 local Toasts = require(script.Parent.Toasts)
 local ToastBus = require(script.Parent.Parent.ToastBus)
 
@@ -81,6 +82,7 @@ local function render(state: Store.State)
 	end
 	claimButton.Text = if canClaim then Labels.Daily.claim else Labels.Daily.claimed
 	Theme.setEnabled(claimButton, canClaim)
+	Nudge.mark(claimButton, canClaim)
 
 	if firstThrows == nil then
 		firstThrows = throwsOf(state)

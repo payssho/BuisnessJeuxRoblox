@@ -16,10 +16,14 @@ local Config = require(Shared.Logic.Config)
 local Economy = require(Shared.Logic.Economy)
 local Format = require(Shared.Logic.Format)
 local Remotes = require(Shared.Remotes)
+local Season = require(Shared.Logic.Season)
+local Throw = require(Shared.Logic.Throw)
+local Wheel = require(Shared.Logic.Wheel)
 local Theme = require(script.Parent.Theme)
 local Labels = require(script.Parent.Labels)
 local Panels = require(script.Parent.Panels)
 local Store = require(script.Parent.Store)
+local Nudge = require(script.Parent.Nudge)
 local Toasts = require(script.Parent.Toasts)
 local ToastBus = require(script.Parent.Parent.ToastBus)
 
@@ -28,17 +32,22 @@ local Shop = {}
 local M = Config.Monetization
 local L = Labels.Shop
 local CARD_HEIGHT = 124
+local ODDS_CARD_HEIGHT = 220 -- cartes à objet aléatoire : place pour la ligne « Probabilités »
+local ODDS_HEIGHT = 78
 local BUY_WIDTH = 190
 local PROMPT_COOLDOWN = 0.5
 
 local TABS = { "passes", "boosts", "coins" }
 local ITEMS: { [string]: { string } } = {
-	passes = { "coins2x", "strength2x", "autoThrow", "slots6", "vip", "superLuck" },
-	boosts = { "starter", "luck15", "instantGrow", "forceWeather", "mysterySeed" },
+	passes = { "seasonPass", "coins2x", "strength2x", "autoThrow", "slots6", "vip", "superLuck" },
+	boosts = { "starter", "luck15", "boost3x", "wheelSpin", "instantGrow", "forceWeather", "mysterySeed", "mysteryTriple", "seasonSkip" },
 	coins = { "coins25", "coins99", "coins299", "coins999" },
 }
 
-type Card = { frame: Frame, title: TextLabel, effect: TextLabel, price: TextLabel, button: TextButton, tab: string }
+-- Objets aléatoires payants : probabilités affichées, carte masquée si PolicyService les restreint.
+local PAID_RANDOM = { wheelSpin = true, mysterySeed = true, mysteryTriple = true }
+
+type Card = { frame: Frame, title: TextLabel, effect: TextLabel, price: TextLabel, button: TextButton, tab: string, odds: TextLabel? }
 
 local panel: Panels.Panel
 local tabButtons: { [string]: TextButton } = {}
@@ -71,6 +80,10 @@ end
 
 local function prompt(key: string)
 	local id = idOf(key)
+	local state = Store.get()
+	if PAID_RANDOM[key] and (state == nil or state.paidRandomRestricted ~= false) then
+		return -- le serveur refuse aussi : on n'ouvre même pas l'invite
+	end
 	if os.clock() - lastPrompt < PROMPT_COOLDOWN then
 		return
 	end
@@ -95,8 +108,25 @@ local function prompt(key: string)
 	end
 end
 
+-- Ligne « Probabilités » d'une carte à objet aléatoire (pourcentages de base, sans bonus de chance).
+local function oddsText(key: string): string
+	local parts = {}
+	if key == "wheelSpin" then
+		for _, entry in Wheel.odds() do
+			local name = Labels.Wheel.segments[entry.id].name
+			table.insert(parts, `{name} {Format.percent(entry.percent)}`)
+		end
+		return string.format(L.odds, table.concat(parts, " · "))
+	end
+	-- Graine mystère : tirage de rareté avec la chance x2 de l'achat (VIP, Super Chance et boosts s'y ajoutent).
+	for _, entry in Throw.rarityOdds(M.MYSTERY_LUCK_MULT) do
+		table.insert(parts, `{Labels.Rarity[entry.id] or entry.id} {Format.percent(entry.percent)}`)
+	end
+	return string.format(L.oddsMystery, table.concat(parts, " · "))
+end
+
 local function buildCard(key: string, tab: string, order: number): Card
-	local frame = Panels.row(panel.content, CARD_HEIGHT, order)
+	local frame = Panels.row(panel.content, if PAID_RANDOM[key] then ODDS_CARD_HEIGHT else CARD_HEIGHT, order)
 	frame.Name = "Card_" .. key
 	Theme.padding(frame, 10)
 	local item = L.items[key]
@@ -117,6 +147,22 @@ local function buildCard(key: string, tab: string, order: number): Card
 		color = Theme.Colors.textDim,
 		parent = frame,
 	})
+	local odds: TextLabel? = nil
+	if PAID_RANDOM[key] then
+		odds = Theme.label({
+			name = "Odds",
+			text = oddsText(key),
+			position = UDim2.fromOffset(0, 58),
+			size = UDim2.new(1, 0, 0, ODDS_HEIGHT),
+			textSize = 14,
+			color = Theme.Colors.text,
+			parent = frame,
+		})
+		local label = odds :: TextLabel
+		label.TextWrapped = true
+		label.TextTruncate = Enum.TextTruncate.None
+		label.TextYAlignment = Enum.TextYAlignment.Top
+	end
 	local price = Theme.label({
 		name = "Price",
 		position = UDim2.new(0, 0, 1, -Theme.BUTTON_HEIGHT),
@@ -147,7 +193,7 @@ local function buildCard(key: string, tab: string, order: number): Card
 		title.Text = `{item.name} · {L.offerTag}`
 		title.TextColor3 = Theme.Colors.coin
 	end
-	return { frame = frame, title = title, effect = effect, price = price, button = button, tab = tab }
+	return { frame = frame, title = title, effect = effect, price = price, button = button, tab = tab, odds = odds }
 end
 
 -- Pousse instantanée : utile seulement si une plante du jardin n'est pas encore mûre.
@@ -176,6 +222,12 @@ local function renderCard(key: string, card: Card, state: Store.State)
 		card.effect.Text = if left > 0
 			then string.format(L.luckActive, Format.duration(left))
 			else L.items[key].effect
+	elseif key == "boost3x" then
+		local now = if type(state.serverTime) == "number" then state.serverTime else os.time()
+		local left = (if type(state.coinsBoostUntil) == "number" then state.coinsBoostUntil else 0) - now
+		card.effect.Text = if left > 0
+			then string.format(L.boost3xActive, Format.duration(left))
+			else L.items[key].effect
 	end
 
 	if owned then
@@ -187,14 +239,26 @@ local function renderCard(key: string, card: Card, state: Store.State)
 	elseif key == "instantGrow" and not anyGrowing(state) then
 		card.button.Text = Labels.Garden.nothingGrowing
 		Theme.setEnabled(card.button, false)
+	elseif key == "seasonSkip" and Season.tierOf(state.season.xp) >= Season.TIERS then
+		card.button.Text = L.seasonMax
+		Theme.setEnabled(card.button, false)
 	else
 		card.button.Text = if id == 0 then L.studioTest else L.buy
 		Theme.setEnabled(card.button, true)
 	end
 
+	-- Flèche rouge : offre de départ, ou fiches Chance / Pièces x3 juste après un lancer Épique+.
+	local purchasable = card.button:GetAttribute("Enabled") == true
+	local hint = (key == "starter" and state.starterOffer == true)
+		or ((key == "luck15" or key == "boost3x") and Nudge.boostHint(state))
+	Nudge.mark(card.button, purchasable and hint)
+
 	local visible = card.tab == currentTab
 	if key == "starter" then
 		visible = visible and state.starterOffer == true
+	end
+	if PAID_RANDOM[key] and state.paidRandomRestricted ~= false then
+		visible = false -- restreint (ou politique pas encore connue) : jamais proposé
 	end
 	card.frame.Visible = visible
 end
@@ -245,6 +309,20 @@ local function onPurchase(payload: { [string]: any })
 	local text: string
 	if payload.pass == true then
 		text = string.format(L.gotPass, name)
+	elseif type(payload.plantIds) == "table" then
+		local count = #payload.plantIds
+		text = if type(payload.coins) == "number"
+			then string.format(L.gotSeedsCoins, count, Format.number(payload.coins))
+			else string.format(L.gotSeeds, count)
+	elseif type(payload.spins) == "number" then
+		text = Labels.Wheel.spinsLine:format(payload.spins)
+	elseif type(payload.coinsBoostSeconds) == "number" then
+		text = string.format(L.gotBoost3x, Format.duration(payload.coinsBoostSeconds))
+	elseif type(payload.tiers) == "number" then
+		text = string.format(L.gotSkip, payload.tiers, payload.tier or 0)
+		if type(payload.coins) == "number" then
+			text ..= string.format(L.gotSkipCoins, Format.number(payload.coins))
+		end
 	elseif type(payload.plantId) == "string" then
 		local def = Config.Plants[payload.plantId]
 		text = string.format(L.gotSeed, if def then def.name else payload.plantId)
@@ -260,6 +338,21 @@ local function onPurchase(payload: { [string]: any })
 		text = name
 	end
 	Toasts.show(string.format(L.thanks, text), Theme.Colors.primary)
+end
+
+-- Prix affiché d'un produit (« 25 »), sans « R$ ».
+function Shop.priceText(key: string): string
+	return robux(priceOf(key))
+end
+
+-- L'achat est-il possible ici ? (id Roblox créé, ou mode Studio)
+function Shop.canBuy(key: string): boolean
+	return idOf(key) ~= 0 or IS_STUDIO
+end
+
+-- Invite d'achat (ou achat simulé dans Studio) : utilisée aussi par le panneau Pass.
+function Shop.buy(key: string)
+	prompt(key)
 end
 
 function Shop.build()

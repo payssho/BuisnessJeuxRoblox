@@ -17,6 +17,7 @@ local Theme = require(script.Parent.Theme)
 local Labels = require(script.Parent.Labels)
 local Panels = require(script.Parent.Panels)
 local Store = require(script.Parent.Store)
+local Nudge = require(script.Parent.Nudge)
 local ToastBus = require(script.Parent.Parent.ToastBus)
 
 local Bag = {}
@@ -56,10 +57,12 @@ local function refreshButtons(state: Store.State)
 		-- Jardin plein : planter n'a de sens que si la plante remplace une plus faible.
 		local canPlant = hasFree or Planting.replacementIndex(state.garden, row.plantId) ~= nil
 		Theme.setEnabled(row.plant, canPlant and idle)
+		Nudge.mark(row.plant, canPlant and idle)
 		Theme.setEnabled(row.sell, idle)
 	end
 	local canBest = #Planting.queue(state.bag, freeSlots(state), state.garden) > 0
 	Theme.setEnabled(bestButton, canBest and idle)
+	Nudge.mark(bestButton, canBest and idle)
 	bestButton.Text = if planting
 		then "Plantation…"
 		elseif not canBest and not hasFree and #state.bag > 0 then "Jardin plein"

@@ -7,12 +7,15 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Throw = require(Shared.Logic.Throw)
+local Wheel = require(Shared.Logic.Wheel)
 local Economy = require(Shared.Logic.Economy)
 local Validate = require(Shared.Logic.Validate)
 local Remotes = require(Shared.Remotes)
 local DataService = require(script.Parent.DataService)
 local Entitlements = require(script.Parent.Entitlements)
 local RetentionService = require(script.Parent.RetentionService)
+local SeasonService = require(script.Parent.SeasonService)
+local Config = require(Shared.Logic.Config)
 local AnalyticsService = require(script.Parent.AnalyticsService)
 
 local ThrowService = {}
@@ -53,6 +56,7 @@ function ThrowService.performThrow(player: Player, charge: number, opts: { auto:
 	}, os.time())
 	local plantId = Throw.rollPlant(distance, luck, nextNumber)
 
+	local newBiome: string? = nil
 	DataService.update(player, function(data)
 		table.insert(data.bag, plantId)
 		data.stats.throws += 1
@@ -60,6 +64,14 @@ function ThrowService.performThrow(player: Player, charge: number, opts: { auto:
 		data.maxDistance = math.max(data.maxDistance, distance)
 		RetentionService.track(player, "throw", 1)
 		RetentionService.track(player, "harvest", 1)
+		SeasonService.addXp(player, Config.Season.XP_THROW)
+		-- Nouveau biome atteint pour la première fois : un tour de roue offert par biome (le plus lointain est annoncé).
+		local fresh = Wheel.newBiomes(data.wheel.biomesSeen, data.maxDistance)
+		if #fresh > 0 then
+			Wheel.markSeen(data.wheel, fresh)
+			data.wheel.bonusSpins += #fresh
+			newBiome = fresh[#fresh]
+		end
 	end)
 
 	-- La plante va au sac dès le lancer : premier lancer et première récolte arrivent ensemble.
@@ -68,6 +80,9 @@ function ThrowService.performThrow(player: Player, charge: number, opts: { auto:
 
 	local auto = opts ~= nil and opts.auto == true
 	Remotes.Toast:FireClient(player, { kind = "landed", distance = distance, plantId = plantId, auto = auto })
+	if newBiome ~= nil then
+		Remotes.Toast:FireClient(player, { kind = "new_biome", biome = newBiome })
+	end
 	return true, nil
 end
 

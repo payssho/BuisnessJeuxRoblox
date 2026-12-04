@@ -93,7 +93,7 @@ return {
 		local M = Config.Monetization
 		local passes = { "coins2x", "strength2x", "autoThrow", "slots6", "vip", "superLuck" }
 		local products =
-			{ "starter", "luck15", "instantGrow", "forceWeather", "coins25", "coins99", "coins299", "coins999", "mysterySeed" }
+			{ "starter", "luck15", "instantGrow", "forceWeather", "coins25", "coins99", "coins299", "coins999", "mysterySeed", "wheelSpin" }
 		for _, key in passes do
 			expect(type(M.Passes[key])):toBe("number")
 			expect(type(M.Prices[key])):toBe("number")
@@ -110,6 +110,7 @@ return {
 		expect(M.Prices.superLuck):toBe(1199)
 		expect(M.Prices.starter):toBe(49)
 		expect(M.Prices.luck15):toBe(39)
+		expect(M.Prices.wheelSpin):toBe(25)
 		expect(M.Prices.instantGrow):toBe(19)
 		expect(M.Prices.forceWeather):toBe(99)
 		expect(M.Prices.coins25):toBe(25)

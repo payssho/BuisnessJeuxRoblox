@@ -14,6 +14,7 @@ local Remotes = require(Shared.Remotes)
 local DataService = require(script.Parent.DataService)
 local Entitlements = require(script.Parent.Entitlements)
 local RetentionService = require(script.Parent.RetentionService)
+local SeasonService = require(script.Parent.SeasonService)
 local AnalyticsService = require(script.Parent.AnalyticsService)
 
 local INCOME_TICK = 1 -- secondes
@@ -55,23 +56,32 @@ end
 -- le tirage Géante (sinon Retirer → Planter en boucle serait un reroll gratuit).
 local noRoll: { [Player]: { [string]: number } } = {}
 
-local function rollGiant(player: Player, plantId: string): boolean
+-- Renvoie (Géante ?, replantée ?) : une plante retirée puis replantée ne redonne ni tirage ni XP de plantation.
+local function rollGiant(player: Player, plantId: string): (boolean, boolean)
 	local counts = noRoll[player]
 	local n = counts and counts[plantId] or 0
 	if n > 0 then
 		counts[plantId] = if n > 1 then n - 1 else nil
-		return false
+		return false, true
 	end
-	return rng:NextNumber() < Config.GIANT_CHANCE
+	return rng:NextNumber() < Config.GIANT_CHANCE, false
 end
 
-local function newPlant(player: Player, plantId: string, now: number): Economy.PlantState
+-- data : profil en cours de modification (dans un DataService.update). Si la prochaine plante doit être Dorée
+-- (récompense du pass), la mutation est ajoutée et le drapeau retiré dans ce même update.
+local function newPlant(player: Player, plantId: string, now: number, data: { goldenPending: number }): (Economy.PlantState, boolean)
+	local giant, replanted = rollGiant(player, plantId)
+	local mutations = if giant then { "giant" } else {}
+	if data.goldenPending > 0 then
+		table.insert(mutations, Config.Season.GOLDEN_MUTATION)
+		data.goldenPending -= 1
+	end
 	return {
 		id = plantId,
-		mutations = if rollGiant(player, plantId) then { "giant" } else {},
+		mutations = mutations,
 		plantedAt = now,
 		readyAt = now + maturityOf(plantId),
-	}
+	}, replanted
 end
 
 -- Jardin plein : la plante du sac remplace la plus faible du jardin si elle rapporte strictement plus ;
@@ -89,7 +99,11 @@ local function replacePlant(player: Player, bagIndex: number)
 		end
 		replaced = data.garden[weakest].id
 		data.bag[bagIndex] = replaced :: string
-		data.garden[weakest] = newPlant(player, plantId, os.time())
+		local plant, replanted = newPlant(player, plantId, os.time(), data)
+		data.garden[weakest] = plant
+		if not replanted then
+			SeasonService.addPlantXp(player)
+		end
 		if RetentionService.isRareOrBetter(plantId) then
 			RetentionService.track(player, "plantRare", 1)
 		end
@@ -129,7 +143,11 @@ local function onPlant(player: Player, bagIndex: any)
 			return
 		end
 		planted = true
-		table.insert(data.garden, newPlant(player, plantId, os.time()))
+		local plant, replanted = newPlant(player, plantId, os.time(), data)
+		table.insert(data.garden, plant)
+		if not replanted then
+			SeasonService.addPlantXp(player)
+		end
 		if RetentionService.isRareOrBetter(plantId) then
 			RetentionService.track(player, "plantRare", 1)
 		end
@@ -210,12 +228,8 @@ local function creditPlayer(player: Player, elapsed: number, now: number, clock:
 	if not data then
 		return
 	end
-	local boosts = Entitlements.get(player)
-	local income = Economy.incomePerSecond(data.garden, now, {
-		coins2x = boosts.coins2x,
-		friend = boosts.friend,
-		group = boosts.group,
-	}) * elapsed
+	local income = Economy.incomePerSecond(data.garden, now, Entitlements.incomeBoosts(player, data.coinsBoostUntil, now))
+		* elapsed
 	local total = (pendingIncome[player] or 0) + income
 	local whole = math.floor(total)
 	pendingIncome[player] = total - whole

@@ -58,4 +58,14 @@ function Format.duration(seconds: number): string
 	return if m == 0 then `{h} h` else `{h} h {m} min`
 end
 
+-- Pourcentage pour afficher une probabilité : "24 %", "5,7 %", "1,4 %" (une décimale, « ,0 » supprimé).
+function Format.percent(p: number): string
+	if p ~= p or p < 0 then
+		return "0 %"
+	end
+	local tenths = math.floor(p * 10 + 0.5)
+	local whole, decimal = tenths // 10, tenths % 10
+	return if decimal == 0 then `{whole} %` else `{whole},{decimal} %`
+end
+
 return Format

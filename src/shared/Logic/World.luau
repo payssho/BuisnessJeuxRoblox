@@ -146,9 +146,13 @@ function World.coinPopupText(delta: number): string?
 	return "+" .. Format.number(delta)
 end
 
-function World.ownerSignText(displayName: string?): string
+-- title : titre du pass Saison (deuxième ligne), nil = aucun.
+function World.ownerSignText(displayName: string?, title: string?): string
 	if displayName == nil or displayName == "" then
 		return "Parcelle libre"
+	end
+	if title ~= nil and title ~= "" then
+		return `Jardin de {displayName}\n{title}`
 	end
 	return `Jardin de {displayName}`
 end

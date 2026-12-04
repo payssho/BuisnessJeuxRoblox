@@ -4,7 +4,7 @@
 local Config = require("./Config")
 
 export type PlantState = { id: string, mutations: { string }, plantedAt: number, readyAt: number }
-export type IncomeBoosts = { coins2x: boolean, friend: boolean, group: boolean }
+export type IncomeBoosts = { coins2x: boolean, friend: boolean, group: boolean, coins3x: boolean? }
 export type LuckBoosts = { vip: boolean, superLuck: boolean, luckBoostUntil: number }
 
 local Economy = {}
@@ -60,7 +60,8 @@ function Economy.incomePerSecond(garden: { PlantState }, now: number, boosts: In
 		end
 	end
 	local social = 1 + (if boosts.friend then 0.10 else 0) + (if boosts.group then 0.05 else 0)
-	return base * (if boosts.coins2x then 2 else 1) * social
+	-- x2 (pass) et x3 (boost 10 min) se multiplient : x6 ensemble.
+	return base * (if boosts.coins2x then 2 else 1) * (if boosts.coins3x == true then 3 else 1) * social
 end
 
 -- Coût pour passer le niveau de force L -> L+1.

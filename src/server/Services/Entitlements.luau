@@ -1,12 +1,14 @@
 --!strict
 -- Passes et bonus actifs d'un joueur, pour la session (rien n'est sauvegardé ici).
--- Passes (coins2x, strength2x, autoThrow, slots6, vip, superLuck) : posés par ShopService
+-- Passes (coins2x, strength2x, autoThrow, slots6, vip, superLuck, seasonPass) : posés par ShopService
 -- (UserOwnsGamePassAsync à l'arrivée, PromptGamePassPurchaseFinished). Bonus sociaux (friend, group) :
 -- posés par RetentionService. Tous via Entitlements.set.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared").Logic.Config)
+local Economy = require(ReplicatedStorage:WaitForChild("Shared").Logic.Economy)
 
 export type Boosts = {
 	coins2x: boolean,
@@ -15,6 +17,7 @@ export type Boosts = {
 	slots6: boolean,
 	vip: boolean,
 	superLuck: boolean,
+	seasonPass: boolean,
 	friend: boolean,
 	group: boolean,
 }
@@ -22,7 +25,7 @@ export type Boosts = {
 local Entitlements = {}
 
 -- Clés des passes, dans l'ordre d'affichage (identiques à Config.Monetization.Passes).
-Entitlements.PASS_KEYS = { "coins2x", "strength2x", "autoThrow", "slots6", "vip", "superLuck" }
+Entitlements.PASS_KEYS = { "coins2x", "strength2x", "autoThrow", "slots6", "vip", "superLuck", "seasonPass" }
 
 local byPlayer: { [Player]: { [string]: boolean } } = {}
 
@@ -35,8 +38,20 @@ function Entitlements.get(player: Player): Boosts
 		slots6 = flags.slots6 == true,
 		vip = flags.vip == true,
 		superLuck = flags.superLuck == true,
+		seasonPass = flags.seasonPass == true,
 		friend = flags.friend == true,
 		group = flags.group == true,
+	}
+end
+
+-- Boosts de revenu du joueur à l'instant now (pass x2, bonus ami/groupe, boost x3 de 10 min tiré du profil).
+function Entitlements.incomeBoosts(player: Player, coinsBoostUntil: number, now: number): Economy.IncomeBoosts
+	local flags = byPlayer[player] or {}
+	return {
+		coins2x = flags.coins2x == true,
+		friend = flags.friend == true,
+		group = flags.group == true,
+		coins3x = coinsBoostUntil > now,
 	}
 end
 
@@ -71,6 +86,21 @@ function Entitlements.set(player: Player, key: string, value: boolean)
 		byPlayer[player] = flags
 	end
 	flags[key] = value
+end
+
+-- Objets aléatoires payants restreints pour ce joueur (PolicyService, voir ShopService) ?
+-- Tant que la politique n'est pas connue : restreint hors Studio (prudence), libre dans Studio.
+function Entitlements.paidRandomRestricted(player: Player): boolean
+	local flags = byPlayer[player]
+	if flags ~= nil and flags.policyKnown == true then
+		return flags.paidRandomRestricted == true
+	end
+	return not RunService:IsStudio()
+end
+
+function Entitlements.setPaidRandomRestricted(player: Player, restricted: boolean)
+	Entitlements.set(player, "policyKnown", true)
+	Entitlements.set(player, "paidRandomRestricted", restricted)
 end
 
 -- Oublie le joueur (départ).

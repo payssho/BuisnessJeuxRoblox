@@ -12,6 +12,7 @@ local Theme = require(script.Parent.Theme)
 local Labels = require(script.Parent.Labels)
 local Panels = require(script.Parent.Panels)
 local Store = require(script.Parent.Store)
+local Nudge = require(script.Parent.Nudge)
 local Toasts = require(script.Parent.Toasts)
 local ToastBus = require(script.Parent.Parent.ToastBus)
 
@@ -119,6 +120,7 @@ local function render(state: Store.State)
 		local quest = list[i]
 		if typeof(quest) ~= "table" or type(quest.target) ~= "number" or type(quest.progress) ~= "number" then
 			row.frame.Visible = false
+			Nudge.mark(row.button, false)
 			continue
 		end
 		row.frame.Visible = true
@@ -132,9 +134,11 @@ local function render(state: Store.State)
 		if quest.claimed then
 			row.button.Text = Labels.Quests.claimed
 			Theme.setEnabled(row.button, false)
+			Nudge.mark(row.button, false)
 		else
 			row.button.Text = if done then Labels.Quests.claim else Labels.Quests.inProgress
 			Theme.setEnabled(row.button, done)
+			Nudge.mark(row.button, done)
 		end
 	end
 end

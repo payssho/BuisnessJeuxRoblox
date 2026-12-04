@@ -92,4 +92,55 @@ return {
 		expect(p.firstJoin):toBe(0)
 		expect(Data.reconcile({ firstJoin = 123 } :: any).firstJoin):toBe(123)
 	end,
+	["profil ancien sans season / goldenPending / coinsBoostUntil : champs ajoutés, saison à zéro"] = function()
+		local saved: any = { coins = 10 }
+		local p = Data.reconcile(saved)
+		expect(p.season.xp):toBe(0)
+		expect(p.season.id):toBe(0)
+		expect(next(p.season.free)):toBe(nil)
+		expect(next(p.season.premium)):toBe(nil)
+		expect(p.goldenPending):toBe(0)
+		expect((p :: any).nextGolden):toBe(nil)
+		expect(p.plantXp.xp):toBe(0)
+		expect(p.coinsBoostUntil):toBe(0)
+		local Season = require("../src/shared/Logic/Season")
+		local reconciled = Season.reconcile(p.season, Config.Season.START)
+		expect(reconciled.id):toBe(1)
+		expect(reconciled.xp):toBe(0)
+	end,
+	["profil avec season sauvegardée : conservée"] = function()
+		local saved: any = { season = { id = 1, xp = 55, free = { ["1"] = true }, premium = {} }, goldenPending = 3, coinsBoostUntil = 99 }
+		local p = Data.reconcile(saved)
+		expect(p.season.xp):toBe(55)
+		expect(p.season.free["1"]):toBe(true)
+		expect(p.goldenPending):toBe(3)
+		expect(p.coinsBoostUntil):toBe(99)
+	end,
+	["ancien nextGolden = true : devient goldenPending = 1 (et le champ disparaît)"] = function()
+		local p = Data.reconcile({ nextGolden = true } :: any)
+		expect(p.goldenPending):toBe(1)
+		expect((p :: any).nextGolden):toBe(nil)
+		expect(Data.reconcile({ nextGolden = false } :: any).goldenPending):toBe(0)
+	end,
+	["profil ancien sans wheel : roue vierge ajoutée ; wheel sauvegardée conservée"] = function()
+		local p = Data.reconcile({ coins = 10 } :: any)
+		expect(p.wheel.lastFreeDay):toBe(-1)
+		expect(p.wheel.bonusSpins):toBe(0)
+		expect(next(p.wheel.biomesSeen)):toBe(nil)
+		local saved: any = { wheel = { lastFreeDay = 20000, bonusSpins = 2, biomesSeen = { verger = true } } }
+		local q = Data.reconcile(saved)
+		expect(q.wheel.lastFreeDay):toBe(20000)
+		expect(q.wheel.bonusSpins):toBe(2)
+		expect(q.wheel.biomesSeen.verger):toBe(true)
+		-- wheel partielle : champs manquants complétés
+		local r = Data.reconcile({ wheel = { bonusSpins = 1 } } :: any)
+		expect(r.wheel.lastFreeDay):toBe(-1)
+		expect(r.wheel.bonusSpins):toBe(1)
+		expect(type(r.wheel.biomesSeen)):toBe("table")
+	end,
+	["templates : wheel non partagée entre deux profils"] = function()
+		local a, b = Data.template(), Data.template()
+		a.wheel.biomesSeen.verger = true
+		expect(b.wheel.biomesSeen.verger):toBe(nil)
+	end,
 }

@@ -5,6 +5,7 @@
 -- La graine part toujours vers le couloir de lancer (World.landingPoint) : 1 m = 1 stud jusqu'au Désert,
 -- puis échelle log jusqu'au bout du couloir pour les biomes lointains.
 
+local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -15,6 +16,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Logic.Config)
 local World = require(Shared.Logic.World)
+local PlantModels = require(Shared.Visuals.PlantModels)
 
 local Effects = {}
 
@@ -271,30 +273,22 @@ local function floatingText(adornee: Attachment, distance: number, plantName: st
 	Debris:AddItem(gui, TEXT_LIFETIME)
 end
 
--- Plante provisoire : tige (cylindre) + tête (sphère) couleur de rareté, qui pousse de 5 % à 100 % en 2 s.
+-- Plante provisoire (PlantModels) qui pousse de 5 % à 100 % en 2 s.
 local function growPlant(groundPos: Vector3, plantId: string, distance: number)
 	local plant = Config.Plants[plantId]
 	local rarity = plant and plant.rarity or "common"
 	local plantName = plant and plant.name or plantId
 	local color = Effects.rarityColor(rarity)
 
-	local model = Instance.new("Model")
+	-- Même plante que celle de la parcelle (silhouette du biome et de la rareté). On retire le tag LGPlant :
+	-- PlantAnimator ne doit pas toucher à l'échelle pendant la pousse (ScaleTo ci-dessous).
+	local model = PlantModels.build(plantId, {}, { ready = true })
+	CollectionService:RemoveTag(model, PlantModels.TAG)
 	model.Name = "PlantSprout"
-
-	local stem = makePart("Stem", Vector3.new(3, 0.5, 0.5), Color3.fromRGB(80, 160, 70))
-	stem.Shape = Enum.PartType.Cylinder
-	-- Le cylindre est orienté sur X : rotation de 90° pour le mettre debout.
-	stem.CFrame = CFrame.new(groundPos + Vector3.new(0, 1.5, 0)) * CFrame.Angles(0, 0, math.rad(90))
-	stem.Parent = model
-
-	local head = makePart("Head", Vector3.new(1.8, 1.8, 1.8), color)
-	head.Shape = Enum.PartType.Ball
-	head.Material = Enum.Material.Neon
-	head.CFrame = CFrame.new(groundPos + Vector3.new(0, 3.6, 0))
-	head.Parent = model
-
-	model.PrimaryPart = stem
-	model.WorldPivot = CFrame.new(groundPos)
+	local headHeight = model:GetAttribute("HeadHeight")
+	local headY = if type(headHeight) == "number" then headHeight else 3.6
+	local head = model.PrimaryPart :: BasePart
+	model:PivotTo(CFrame.new(groundPos))
 	model:ScaleTo(0.05)
 	model.Parent = getContainer()
 
@@ -303,7 +297,7 @@ local function growPlant(groundPos: Vector3, plantId: string, distance: number)
 	local attachment = Instance.new("Attachment")
 	attachment.Name = "PlantFx"
 	attachment.Parent = Workspace.Terrain
-	attachment.WorldPosition = groundPos + Vector3.new(0, 3.6, 0)
+	attachment.WorldPosition = groundPos + Vector3.new(0, headY, 0)
 	local emitter = Instance.new("ParticleEmitter")
 	emitter.Texture = SPARKLE_TEXTURE
 	emitter.Color = raritySequence(rarity)

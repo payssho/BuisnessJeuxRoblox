@@ -5,9 +5,11 @@ local ToastBus = require(script.ToastBus)
 ToastBus.start()
 
 local ThrowController = require(script.Controllers.ThrowController)
+local PlantAnimator = require(script.Controllers.PlantAnimator)
 local App = require(script.UI.App)
 
 ThrowController.start()
+PlantAnimator.start()
 App.start()
 
 print("Lance-Graines client prêt")

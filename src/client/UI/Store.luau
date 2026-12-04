@@ -17,7 +17,8 @@ export type State = {
 	maxDistance: number,
 	incomePerSecond: number,
 	slotBonus: number, -- cases du pass « +6 cases » (0 sans le pass)
-	passes: { [string]: boolean }, -- passes possédés
+	passes: { [string]: boolean }, -- passes possédés (dont seasonPass)
+	season: { id: number, xp: number, free: { [string]: boolean }, premium: { [string]: boolean } }, -- saison en cours (réconciliée par le serveur)
 	[string]: any,
 }
 
@@ -71,8 +72,23 @@ function Store.start()
 		if type(payload.slotBonus) ~= "number" then
 			payload.slotBonus = 0
 		end
+		if type(payload.wheelSpins) ~= "number" then
+			payload.wheelSpins = 0
+		end
+		if type(payload.paidRandomRestricted) ~= "boolean" then
+			payload.paidRandomRestricted = true -- prudence : le serveur l'envoie toujours
+		end
 		if typeof(payload.passes) ~= "table" then
 			payload.passes = {}
+		end
+		if typeof(payload.season) ~= "table" or type(payload.season.xp) ~= "number" then
+			payload.season = { id = 0, xp = 0, free = {}, premium = {} }
+		end
+		if typeof(payload.season.free) ~= "table" then
+			payload.season.free = {}
+		end
+		if typeof(payload.season.premium) ~= "table" then
+			payload.season.premium = {}
 		end
 		current = payload :: State
 		for _, fn in listeners do

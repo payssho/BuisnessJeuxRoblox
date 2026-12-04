@@ -19,8 +19,12 @@ local Toasts = require(script.Parent.Toasts)
 local DailyUI = require(script.Parent.DailyUI)
 local QuestsUI = require(script.Parent.QuestsUI)
 local Shop = require(script.Parent.Shop)
+local SeasonUI = require(script.Parent.SeasonUI)
+local WheelUI = require(script.Parent.WheelUI)
 local WelcomeBack = require(script.Parent.WelcomeBack)
 local Onboarding = require(script.Parent.Onboarding)
+local RewardFx = require(script.Parent.RewardFx)
+local Nudge = require(script.Parent.Nudge)
 
 local App = {}
 
@@ -103,8 +107,12 @@ function App.start()
 	QuestsUI.build()
 	DailyUI.build()
 	Shop.build()
+	SeasonUI.build()
+	WheelUI.build()
 	Toasts.build(root)
 	WelcomeBack.build(root)
+	RewardFx.start() -- écran d'effets à part (au-dessus du HUD), avant le premier état
+	Nudge.start()
 	Onboarding.start() -- après Hud (bouton Sac), avant Store.start (premier état)
 
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")

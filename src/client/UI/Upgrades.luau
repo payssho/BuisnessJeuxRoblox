@@ -13,6 +13,7 @@ local Remotes = require(Shared.Remotes)
 local Theme = require(script.Parent.Theme)
 local Panels = require(script.Parent.Panels)
 local Store = require(script.Parent.Store)
+local Nudge = require(script.Parent.Nudge)
 
 local Upgrades = {}
 
@@ -81,6 +82,7 @@ local function render(state: Store.State)
 	strengthCard.line2.Text = `Niveau suivant : {Format.number(Throw.strengthAt(level + 1) * rangeMult)} m`
 	strengthCard.button.Text = `Améliorer · {Format.number(cost)} pièces`
 	Theme.setEnabled(strengthCard.button, state.coins >= cost)
+	Nudge.mark(strengthCard.button, state.coins >= cost)
 
 	local slots = state.slots
 	slotsCard.title.Text = "Cases du jardin"
@@ -90,11 +92,13 @@ local function render(state: Store.State)
 		slotsCard.line2.Text = "Toutes les cases sont débloquées"
 		slotsCard.button.Text = "Maximum atteint"
 		Theme.setEnabled(slotsCard.button, false)
+		Nudge.mark(slotsCard.button, false)
 	else
 		local slotCost = Economy.slotCost(slots + 1)
 		slotsCard.line2.Text = "Plus de cases = plus de plantes qui rapportent"
 		slotsCard.button.Text = `Acheter · {Format.number(slotCost)} pièces`
 		Theme.setEnabled(slotsCard.button, state.coins >= slotCost)
+		Nudge.mark(slotsCard.button, state.coins >= slotCost)
 	end
 end
 
