@@ -69,4 +69,14 @@ return {
 		expect(type(Throw.distance(100, nan))):toBe("number")
 		expect(Throw.biomeAt(Throw.distance(nan, 0.5))):toBe(Throw.biomeAt(0))
 	end,
+	["displayOdds : somme exactement 100, une décimale"] = function()
+		for _, luck in { 1, 1.2, 2, 2.4, 4, 4.8 } do
+			local total = 0
+			for _, entry in Throw.displayOdds(luck) do
+				total += entry.percent * 10
+				expect(entry.percent * 10 % 1):toBeCloseTo(0)
+			end
+			expect(math.floor(total + 0.5)):toBe(1000)
+		end
+	end,
 }

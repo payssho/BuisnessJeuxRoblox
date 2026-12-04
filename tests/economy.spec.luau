@@ -54,6 +54,11 @@ return {
 		expect(Economy.luck({ vip = true, superLuck = false, luckBoostUntil = 100 }, 50)):toBeCloseTo(2.4)
 		expect(Economy.luck({ vip = false, superLuck = false, luckBoostUntil = 50 }, 50)):toBe(1)
 	end,
+	["luck : restreint ignore le VIP seulement"] = function()
+		expect(Economy.luck({ vip = true, superLuck = false, luckBoostUntil = 0 }, 0, true)):toBe(1)
+		expect(Economy.luck({ vip = true, superLuck = false, luckBoostUntil = 0 }, 0, false)):toBeCloseTo(1.2)
+		expect(Economy.luck({ vip = true, superLuck = true, luckBoostUntil = 100 }, 50, true)):toBeCloseTo(4)
+	end,
 	["packCoins : plancher ou revenu × secondes"] = function()
 		expect(Economy.packCoins(250, 300, 0)):toBe(250)
 		expect(Economy.packCoins(250, 300, 10)):toBe(3000)

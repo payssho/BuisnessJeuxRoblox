@@ -87,9 +87,12 @@ function Economy.packCoins(floor: number, seconds: number, incomePerSecond: numb
 	return math.max(floor, math.floor(income * seconds))
 end
 
-function Economy.luck(boosts: LuckBoosts, now: number): number
+-- Multiplicateur de chance effectif. restricted = objets aléatoires payants restreints (PolicyService) :
+-- le +20 % du VIP (avantage mixte) est alors ignoré ; Super Chance et boosts temporaires restent honorés
+-- (déjà acquis, plus vendus à ce joueur).
+function Economy.luck(boosts: LuckBoosts, now: number, restricted: boolean?): number
 	local luck = 1
-	if boosts.vip then
+	if boosts.vip and restricted ~= true then
 		luck *= 1.2
 	end
 	if boosts.superLuck then

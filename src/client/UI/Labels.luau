@@ -98,10 +98,10 @@ Labels.Shop = {
 		strength2x = { name = "x2 Force", effect = "Tes lancers vont deux fois plus loin" },
 		autoThrow = { name = "Lancer auto", effect = "Un lancer automatique toutes les 2 s (bouton Auto)" },
 		slots6 = { name = "+6 cases", effect = "6 cases de jardin en plus (jusqu'à 30)" },
-		vip = { name = "VIP", effect = "+20 % de chance de rareté et badge VIP" },
+		vip = { name = "VIP", effect = "+20 % de chance de rareté et badge VIP", effectNoLuck = "Badge VIP" },
 		superLuck = { name = "Super Chance", effect = "Chance de rareté x2, pour toujours" },
 		seasonPass = { name = "Pass Saison", effect = "Piste premium : plus de pièces, graines rares, Dorée garantie, titre" },
-		starter = { name = "Pack de départ", effect = "Pièces, une graine épique et 30 min de chance x2" },
+		starter = { name = "Pack de départ", effect = "Pièces, une graine épique et 30 min de chance x2", effectNoLuck = "Pièces et une graine épique" },
 		luck15 = { name = "Boost chance 15 min", effect = "Chance de rareté x2 pendant 15 min (cumulable)" },
 		instantGrow = { name = "Pousse instantanée", effect = "Toutes les plantes du jardin mûrissent tout de suite" },
 		forceWeather = { name = "Météo forcée", effect = "Un orage pour tout le serveur, ton nom affiché" },
@@ -114,7 +114,7 @@ Labels.Shop = {
 		coins99 = { name = "Sac de pièces", effect = "Au moins 25 min de revenu" },
 		coins299 = { name = "Coffre de pièces", effect = "Au moins 1 h 30 de revenu" },
 		coins999 = { name = "Trésor de pièces", effect = "Au moins 6 h de revenu" },
-	} :: { [string]: { name: string, effect: string } },
+	} :: { [string]: { name: string, effect: string, effectNoLuck: string? } },
 	-- Toast « purchase » (merci !).
 	thanks = "Merci ! %s",
 	gotPass = "Pass activé : %s",
@@ -131,7 +131,9 @@ Labels.Shop = {
 	boost3xActive = "Pièces x3 active : encore %s",
 	seasonMax = "Palier max",
 	odds = "Probabilités : %s",
-	oddsMystery = "Probabilités (chance x2 de base) : %s",
+	oddsMystery = "Probabilités avec ta chance actuelle et le x2 de la graine : %s",
+	oddsBoost = "Probabilités avec ce boost : %s",
+	oddsRounding = " (arrondies à 0,1 %)",
 }
 
 -- Pass Saison.

@@ -61,6 +61,36 @@ function Throw.rarityOdds(luck: number): { { id: string, percent: number } }
 	return out
 end
 
+-- Probabilités à afficher : dixièmes de % arrondis au plus fort reste, la somme fait exactement 100.
+function Throw.displayOdds(luck: number): { { id: string, percent: number } }
+	local exact = Throw.rarityOdds(luck)
+	local tenths, used = {}, 0
+	for i, entry in exact do
+		tenths[i] = math.floor(entry.percent * 10)
+		used += tenths[i]
+	end
+	local order = {}
+	for i = 1, #exact do
+		order[i] = i
+	end
+	table.sort(order, function(a, b)
+		local ra, rb = exact[a].percent * 10 - tenths[a], exact[b].percent * 10 - tenths[b]
+		if ra ~= rb then
+			return ra > rb
+		end
+		return a < b
+	end)
+	for k = 1, math.max(0, 1000 - used) do
+		local i = order[(k - 1) % #order + 1]
+		tenths[i] += 1
+	end
+	local out = {}
+	for i, entry in exact do
+		table.insert(out, { id = entry.id, percent = tenths[i] / 10 })
+	end
+	return out
+end
+
 function Throw.rollPlant(distance: number, luck: number, rng: () -> number): string
 	return Throw.biomeAt(distance) .. "_" .. Throw.rollRarity(luck, rng)
 end

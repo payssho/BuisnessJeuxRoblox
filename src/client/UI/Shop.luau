@@ -45,7 +45,20 @@ local ITEMS: { [string]: { string } } = {
 }
 
 -- Objets aléatoires payants : probabilités affichées, carte masquée si PolicyService les restreint.
-local PAID_RANDOM = { wheelSpin = true, mysterySeed = true, mysteryTriple = true }
+-- (luck15 / superLuck : même mécanisme que côté serveur ; vip et starter restent vendus mais sans leur part chance.)
+local PAID_RANDOM = { wheelSpin = true, mysterySeed = true, mysteryTriple = true, luck15 = true, superLuck = true }
+-- Cartes qui affichent leurs probabilités chiffrées (objets aléatoires + tout ce qui modifie la chance).
+local SHOWS_ODDS = {
+	wheelSpin = true,
+	mysterySeed = true,
+	mysteryTriple = true,
+	luck15 = true,
+	superLuck = true,
+	vip = true,
+	starter = true,
+}
+-- Avantages mixtes : leur part chance disparaît pour un joueur restreint.
+local MIXED_LUCK = { vip = true, starter = true }
 
 type Card = { frame: Frame, title: TextLabel, effect: TextLabel, price: TextLabel, button: TextButton, tab: string, odds: TextLabel? }
 
@@ -108,8 +121,33 @@ local function prompt(key: string)
 	end
 end
 
--- Ligne « Probabilités » d'une carte à objet aléatoire (pourcentages de base, sans bonus de chance).
-local function oddsText(key: string): string
+-- Chance actuelle du joueur, calculée comme le serveur (Economy.luck), avec en option un bonus supposé acheté.
+local function currentLuck(state: Store.State?, extra: { vip: boolean?, superLuck: boolean?, timed: boolean? }?): number
+	local passes = if state then state.passes else {}
+	local restricted = state == nil or state.paidRandomRestricted ~= false
+	local timedUntil = if state and type(state.luckBoostUntil) == "number" then state.luckBoostUntil else 0
+	local now = Workspace:GetServerTimeNow()
+	if extra and extra.timed then
+		timedUntil = math.max(timedUntil, now + 1)
+	end
+	return Economy.luck({
+		vip = passes.vip == true or (extra ~= nil and extra.vip == true),
+		superLuck = passes.superLuck == true or (extra ~= nil and extra.superLuck == true),
+		luckBoostUntil = timedUntil,
+	}, now, restricted)
+end
+
+local function rarityOddsText(luck: number): string
+	local parts = {}
+	for _, entry in Throw.displayOdds(luck) do
+		table.insert(parts, `{Labels.Rarity[entry.id] or entry.id} {Format.percent(entry.percent)}`)
+	end
+	return table.concat(parts, " · ")
+end
+
+-- Ligne « Probabilités » d'une carte : roue = pourcentages de base ; graines mystère = chance ACTUELLE du joueur
+-- x2 de l'achat ; boosts de chance = probabilités une fois l'objet appliqué à la chance actuelle.
+local function oddsText(key: string, state: Store.State?): string
 	local parts = {}
 	if key == "wheelSpin" then
 		for _, entry in Wheel.odds() do
@@ -118,15 +156,15 @@ local function oddsText(key: string): string
 		end
 		return string.format(L.odds, table.concat(parts, " · "))
 	end
-	-- Graine mystère : tirage de rareté avec la chance x2 de l'achat (VIP, Super Chance et boosts s'y ajoutent).
-	for _, entry in Throw.rarityOdds(M.MYSTERY_LUCK_MULT) do
-		table.insert(parts, `{Labels.Rarity[entry.id] or entry.id} {Format.percent(entry.percent)}`)
+	if key == "mysterySeed" or key == "mysteryTriple" then
+		return string.format(L.oddsMystery, rarityOddsText(currentLuck(state) * M.MYSTERY_LUCK_MULT)) .. L.oddsRounding
 	end
-	return string.format(L.oddsMystery, table.concat(parts, " · "))
+	local extra = if key == "vip" then { vip = true } elseif key == "superLuck" then { superLuck = true } else { timed = true }
+	return string.format(L.oddsBoost, rarityOddsText(currentLuck(state, extra))) .. L.oddsRounding
 end
 
 local function buildCard(key: string, tab: string, order: number): Card
-	local frame = Panels.row(panel.content, if PAID_RANDOM[key] then ODDS_CARD_HEIGHT else CARD_HEIGHT, order)
+	local frame = Panels.row(panel.content, if SHOWS_ODDS[key] then ODDS_CARD_HEIGHT else CARD_HEIGHT, order)
 	frame.Name = "Card_" .. key
 	Theme.padding(frame, 10)
 	local item = L.items[key]
@@ -148,10 +186,10 @@ local function buildCard(key: string, tab: string, order: number): Card
 		parent = frame,
 	})
 	local odds: TextLabel? = nil
-	if PAID_RANDOM[key] then
+	if SHOWS_ODDS[key] then
 		odds = Theme.label({
 			name = "Odds",
-			text = oddsText(key),
+			text = oddsText(key, Store.get()),
 			position = UDim2.fromOffset(0, 58),
 			size = UDim2.new(1, 0, 0, ODDS_HEIGHT),
 			textSize = 14,
@@ -228,6 +266,18 @@ local function renderCard(key: string, card: Card, state: Store.State)
 		card.effect.Text = if left > 0
 			then string.format(L.boost3xActive, Format.duration(left))
 			else L.items[key].effect
+	end
+
+	local restricted = state.paidRandomRestricted ~= false
+	if MIXED_LUCK[key] and restricted then
+		-- Joueur restreint : la part chance du VIP / pack de départ n'est ni appliquée ni mentionnée.
+		card.effect.Text = L.items[key].effectNoLuck or L.items[key].effect
+	elseif MIXED_LUCK[key] then
+		card.effect.Text = L.items[key].effect
+	end
+	if card.odds then
+		card.odds.Visible = not (MIXED_LUCK[key] and restricted)
+		card.odds.Text = oddsText(key, state)
 	end
 
 	if owned then
