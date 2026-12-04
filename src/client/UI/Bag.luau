@@ -65,9 +65,9 @@ local function refreshButtons(state: Store.State)
 	Theme.setEnabled(bestButton, canBest and idle)
 	Nudge.mark(bestButton, canBest and idle)
 	bestButton.Text = if planting
-		then "Plantation…"
-		elseif not canBest and not hasFree and #state.bag > 0 then "Jardin plein"
-		else "Planter le meilleur"
+		then "Planting…"
+		elseif not canBest and not hasFree and #state.bag > 0 then "Garden full"
+		else "Plant the best"
 end
 
 local function setAwaiting(value: boolean)
@@ -175,7 +175,7 @@ local function buildRow(index: number, plantId: string, incomeMult: number)
 
 	local button = Theme.button({
 		name = "Plant",
-		text = "Planter",
+		text = "Plant",
 		width = PLANT_BUTTON_WIDTH,
 		textSize = 20,
 		parent = row,
@@ -205,7 +205,7 @@ end
 
 local function render(state: Store.State)
 	awaitingState = false
-	panel.title.Text = `Sac ({#state.bag}/{Validate.BAG_MAX})`
+	panel.title.Text = `Bag ({#state.bag}/{Validate.BAG_MAX})`
 	local incomeMult = Rebirth.incomeMult(state.rebirths)
 	local key = table.concat(state.bag, ",") .. "|" .. incomeMult
 	if key ~= shownBag then
@@ -215,7 +215,7 @@ local function render(state: Store.State)
 		if #state.bag == 0 then
 			Theme.label({
 				name = "Empty",
-				text = "Ton sac est vide : lance des graines pour récolter des plantes !",
+				text = "Your bag is empty: throw seeds to harvest plants!",
 				size = UDim2.new(1, 0, 0, 60),
 				textSize = 18,
 				color = Theme.Colors.textDim,
@@ -232,10 +232,10 @@ local function render(state: Store.State)
 end
 
 function Bag.build()
-	panel = Panels.create("bag", "Sac", Theme.BUTTON_HEIGHT)
+	panel = Panels.create("bag", "Bag", Theme.BUTTON_HEIGHT)
 	bestButton = Theme.button({
 		name = "PlantBest",
-		text = "Planter le meilleur",
+		text = "Plant the best",
 		color = Theme.Colors.primary,
 		parent = panel.footer,
 	})

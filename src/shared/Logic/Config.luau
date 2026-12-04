@@ -10,14 +10,14 @@ export type WeatherEntry = { id: string, weight: number }
 local Config = {}
 
 Config.Biomes = {
-	{ id = "prairie", name = "Prairie", minDistance = 0, baseIncome = 1 },
-	{ id = "verger", name = "Verger", minDistance = 100, baseIncome = 5 },
-	{ id = "desert", name = "Désert", minDistance = 500, baseIncome = 25 },
-	{ id = "marais", name = "Marais", minDistance = 2000, baseIncome = 120 },
-	{ id = "montagne", name = "Montagne", minDistance = 10000, baseIncome = 600 },
+	{ id = "prairie", name = "Meadow", minDistance = 0, baseIncome = 1 },
+	{ id = "verger", name = "Orchard", minDistance = 100, baseIncome = 5 },
+	{ id = "desert", name = "Desert", minDistance = 500, baseIncome = 25 },
+	{ id = "marais", name = "Swamp", minDistance = 2000, baseIncome = 120 },
+	{ id = "montagne", name = "Mountain", minDistance = 10000, baseIncome = 600 },
 	{ id = "glacier", name = "Glacier", minDistance = 50000, baseIncome = 3000 },
-	{ id = "volcan", name = "Volcan", minDistance = 250000, baseIncome = 15000 },
-	{ id = "ciel", name = "Ciel", minDistance = 1000000, baseIncome = 80000 },
+	{ id = "volcan", name = "Volcano", minDistance = 250000, baseIncome = 15000 },
+	{ id = "ciel", name = "Sky", minDistance = 1000000, baseIncome = 80000 },
 } :: { Biome }
 
 -- maturity en secondes
@@ -30,10 +30,10 @@ Config.Rarities = {
 } :: { Rarity }
 
 Config.Mutations = {
-	golden = { name = "Dorée", mult = 2 },
-	giant = { name = "Géante", mult = 3 },
-	frozen = { name = "Givrée", mult = 5 },
-	rainbow = { name = "Arc-en-ciel", mult = 10 },
+	golden = { name = "Golden", mult = 2 },
+	giant = { name = "Giant", mult = 3 },
+	frozen = { name = "Frozen", mult = 5 },
+	rainbow = { name = "Rainbow", mult = 10 },
 } :: { [string]: Mutation }
 
 Config.Weather = {
@@ -46,14 +46,14 @@ Config.Weather = {
 
 -- Noms par biome, dans l'ordre des raretés (common, rare, epic, legendary, mythic).
 local PLANT_NAMES: { [string]: { string } } = {
-	prairie = { "Pâquerette-fusée", "Trèfle-ressort", "Coquelicot-pétard", "Tournesol-comète", "Pissenlit-astral" },
-	verger = { "Pommier-nain", "Cerisier-tambour", "Poirier-lanterne", "Pêcher-doré", "Cognassier-royal" },
-	desert = { "Cactus-lanterne", "Aloès-miroir", "Figuier-mirage", "Palmier-sablier", "Agave-soleil" },
-	marais = { "Nénuphar-bulle", "Roseau-flûte", "Mousse-luciole", "Saule-brumeux", "Lotus-spectre" },
-	montagne = { "Edelweiss-pic", "Gentiane-écho", "Sapin-avalanche", "Rhododendron-tonnerre", "Génépi-cime" },
-	glacier = { "Lichen-givre", "Saxifrage-cristal", "Pin-aiguille", "Rose-banquise", "Fougère-aurore" },
-	volcan = { "Fougère-cendre", "Bambou-braise", "Orchidée-magma", "Palmier-lave", "Fleur-phénix" },
-	ciel = { "Nuagette-fleurie", "Liane-arc", "Orchidée-éclair", "Chêne-flottant", "Lotus-étoilé" },
+	prairie = { "Rocket Daisy", "Spring Clover", "Firecracker Poppy", "Comet Sunflower", "Astral Dandelion" },
+	verger = { "Dwarf Apple Tree", "Drum Cherry Tree", "Lantern Pear Tree", "Golden Peach Tree", "Royal Quince" },
+	desert = { "Lantern Cactus", "Mirror Aloe", "Mirage Fig", "Hourglass Palm", "Sun Agave" },
+	marais = { "Bubble Lily Pad", "Flute Reed", "Glowbug Moss", "Misty Willow", "Ghost Lotus" },
+	montagne = { "Peak Edelweiss", "Echo Gentian", "Avalanche Fir", "Thunder Rhododendron", "Summit Bloom" },
+	glacier = { "Frost Lichen", "Crystal Saxifrage", "Needle Pine", "Iceberg Rose", "Aurora Fern" },
+	volcan = { "Ash Fern", "Ember Bamboo", "Magma Orchid", "Lava Palm", "Phoenix Flower" },
+	ciel = { "Cloudlet Bloom", "Rainbow Vine", "Lightning Orchid", "Floating Oak", "Starry Lotus" },
 }
 
 local plants: { [string]: Plant } = {}
@@ -178,7 +178,7 @@ Config.Season = {
 	SKIP_FALLBACK = { seconds = 600, floor = 1000 }, -- par palier non donné (proche du 20) : pièces = max(floor, revenu/s x seconds)
 	GOLDEN_MUTATION = "golden",
 	TITLE_TIER = 10, -- palier premium qui offre le titre « Jardinier de saison »
-	TITLE = "Jardinier de saison",
+	TITLE = "Season Gardener",
 	LUCK_SECONDS = 900,
 } :: { [string]: any }
 

@@ -60,7 +60,7 @@ local function refreshSign(player: Player)
 	end
 	local titles = {}
 	if data.rebirths > 0 then
-		table.insert(titles, `Renaissance {data.rebirths}`)
+		table.insert(titles, `Rebirth {data.rebirths}`)
 	end
 	if Season.hasTitle(data.season, Clock.now()) then
 		table.insert(titles, Config.Season.TITLE)
@@ -107,7 +107,7 @@ local function plantLabel(plant: { id: string, mutations: { string } }, ready: b
 		text ..= "\n" .. table.concat(names, " · ")
 	end
 	if not ready then
-		text ..= " (pousse)"
+		text ..= " (growing)"
 	end
 	return text
 end

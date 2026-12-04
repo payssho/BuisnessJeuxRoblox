@@ -20,7 +20,7 @@ local Clock = require(script.Parent.Clock)
 type Profile = Data.Profile
 
 local STORE_NAME = "LanceGraines_v1"
-local KICK_MESSAGE = "Impossible de charger ta sauvegarde. Reconnecte-toi dans un instant."
+local KICK_MESSAGE = "Could not load your save. Please rejoin in a moment."
 
 -- Champs envoyés au client : jamais receipts ni codes.
 local SNAPSHOT_KEYS = {

@@ -98,7 +98,7 @@ local function renderWeather()
 	local forcedBy = ReplicatedStorage:GetAttribute("WeatherForcedBy")
 	local name = if type(id) == "string" then Labels.Weather[id] or id else "…"
 	if type(forcedBy) == "string" and forcedBy ~= "" then
-		name ..= ` (offert par {forcedBy})`
+		name ..= ` (from {forcedBy})`
 	end
 	weatherLabel.Text = name
 	weatherDot.BackgroundColor3 = if type(id) == "string" and Theme.Weather[id]
@@ -126,8 +126,8 @@ local function render(state: Store.State)
 	incomeLabel.Text = `+{Format.number(state.incomePerSecond)}/s`
 	-- Même règle que ThrowService : le pass x2 Force double la portée.
 	local rangeMult = (if state.passes.strength2x == true then 2 else 1) * Rebirth.strengthMult(state.rebirths)
-	rangeLabel.Text = `Portée {Format.number(Throw.strengthAt(state.strengthLevel) * rangeMult)} m`
-	bagButton.Text = `Sac {#state.bag}`
+	rangeLabel.Text = `Range {Format.number(Throw.strengthAt(state.strengthLevel) * rangeMult)} m`
+	bagButton.Text = `Bag {#state.bag}`
 	local status = state.dailyStatus
 	dailyReady = typeof(status) == "table" and status.canClaim == true
 	refreshMenuColors()
@@ -256,9 +256,9 @@ function Hud.build(parent: Instance)
 	Theme.list(menu3, Enum.FillDirection.Horizontal, MENU_GAP)
 
 	menuButtons = {
-		menuButton(menu, 1, "Sac", "bag"),
-		menuButton(menu, 2, "Jardin", "garden"),
-		menuButton(menu, 3, "Améliorer", "upgrades"),
+		menuButton(menu, 1, "Bag", "bag"),
+		menuButton(menu, 2, "Garden", "garden"),
+		menuButton(menu, 3, "Upgrades", "upgrades"),
 		menuButton(menu2, 1, Labels.Menu.quests, "quests"),
 		menuButton(menu2, 2, Labels.Menu.daily, "daily"),
 		menuButton(menu2, 3, Labels.Menu.shop, "shop"),

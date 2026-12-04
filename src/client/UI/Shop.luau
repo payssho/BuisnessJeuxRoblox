@@ -80,11 +80,11 @@ local function idOf(key: string): number
 	return if isPass(key) then M.Passes[key] else M.Products[key]
 end
 
--- 1199 → "1 199" (espace des milliers à la française).
+-- 1199 → "1,199" (virgule des milliers).
 local function robux(n: number): string
 	local text = tostring(math.floor(n))
-	text = string.reverse((string.gsub(string.reverse(text), "(%d%d%d)", "%1 ")))
-	return (string.gsub(text, "^ ", ""))
+	text = string.reverse((string.gsub(string.reverse(text), "(%d%d%d)", "%1,")))
+	return (string.gsub(text, "^,", ""))
 end
 
 local function priceOf(key: string): number

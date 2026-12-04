@@ -70,41 +70,41 @@ local function buildCard(order: number, titleText: string, color: Color3, onBuy:
 end
 
 local function render(state: Store.State)
-	coinsLabel.Text = `Tes pièces : {Format.number(state.coins)}`
+	coinsLabel.Text = `Your coins: {Format.number(state.coins)}`
 
 	local level = state.strengthLevel
 	local cost = Economy.strengthCost(level)
-	strengthCard.title.Text = `Force · niveau {level}`
+	strengthCard.title.Text = `Strength · level {level}`
 	-- Même règle que ThrowService : le pass x2 Force double la portée.
 	local rangeMult = (if state.passes.strength2x == true then 2 else 1) * Rebirth.strengthMult(state.rebirths)
-	strengthCard.line1.Text = `Portée max : {Format.number(Throw.strengthAt(level) * rangeMult)} m · record {Format.number(
+	strengthCard.line1.Text = `Max range: {Format.number(Throw.strengthAt(level) * rangeMult)} m · best {Format.number(
 		state.maxDistance
 	)} m`
-	strengthCard.line2.Text = `Niveau suivant : {Format.number(Throw.strengthAt(level + 1) * rangeMult)} m`
-	strengthCard.button.Text = `Améliorer · {Format.number(cost)} pièces`
+	strengthCard.line2.Text = `Next level: {Format.number(Throw.strengthAt(level + 1) * rangeMult)} m`
+	strengthCard.button.Text = `Upgrade · {Format.number(cost)} coins`
 	Theme.setEnabled(strengthCard.button, state.coins >= cost)
 	Nudge.mark(strengthCard.button, state.coins >= cost)
 
 	local slots = state.slots
-	slotsCard.title.Text = "Cases du jardin"
-	slotsCard.line1.Text = `Cases : {slots} / {Config.MAX_SLOTS}`
-		.. (if state.slotBonus > 0 then ` · +{state.slotBonus} du pass` else "")
+	slotsCard.title.Text = "Garden Slots"
+	slotsCard.line1.Text = `Slots: {slots} / {Config.MAX_SLOTS}`
+		.. (if state.slotBonus > 0 then ` · +{state.slotBonus} from pass` else "")
 	if slots >= Config.MAX_SLOTS then
-		slotsCard.line2.Text = "Toutes les cases sont débloquées"
-		slotsCard.button.Text = "Maximum atteint"
+		slotsCard.line2.Text = "All slots unlocked"
+		slotsCard.button.Text = "Max reached"
 		Theme.setEnabled(slotsCard.button, false)
 		Nudge.mark(slotsCard.button, false)
 	else
 		local slotCost = Economy.slotCost(slots + 1)
-		slotsCard.line2.Text = "Plus de cases = plus de plantes qui rapportent"
-		slotsCard.button.Text = `Acheter · {Format.number(slotCost)} pièces`
+		slotsCard.line2.Text = "More slots = more plants earning coins"
+		slotsCard.button.Text = `Buy · {Format.number(slotCost)} coins`
 		Theme.setEnabled(slotsCard.button, state.coins >= slotCost)
 		Nudge.mark(slotsCard.button, state.coins >= slotCost)
 	end
 end
 
 function Upgrades.build()
-	panel = Panels.create("upgrades", "Améliorations")
+	panel = Panels.create("upgrades", "Upgrades")
 	coinsLabel = Theme.label({
 		name = "Coins",
 		size = UDim2.new(1, 0, 0, 30),
@@ -114,10 +114,10 @@ function Upgrades.build()
 		parent = panel.content,
 	})
 	coinsLabel.LayoutOrder = 0
-	strengthCard = buildCard(1, "Force", Theme.Colors.primary, function()
+	strengthCard = buildCard(1, "Strength", Theme.Colors.primary, function()
 		Remotes.BuyStrength:FireServer()
 	end)
-	slotsCard = buildCard(2, "Cases du jardin", Theme.Colors.secondary, function()
+	slotsCard = buildCard(2, "Garden Slots", Theme.Colors.secondary, function()
 		Remotes.BuySlot:FireServer()
 	end)
 	Store.subscribe(render)

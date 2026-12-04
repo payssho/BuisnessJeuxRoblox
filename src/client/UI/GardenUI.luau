@@ -56,9 +56,9 @@ end
 local function statusText(readyAt: number, prefix: string): (string, Color3)
 	local remaining = readyAt - serverNow()
 	if remaining > 0 then
-		return `{prefix}mûrit dans {Format.duration(remaining)}`, Theme.Colors.coin
+		return `{prefix}ready in {Format.duration(remaining)}`, Theme.Colors.coin
 	end
-	return `{prefix}produit`, Theme.Colors.income
+	return `{prefix}earning`, Theme.Colors.income
 end
 
 local function updateTimers()
@@ -157,10 +157,10 @@ local function render(state: Store.State)
 		setAwaiting(false)
 	end
 	local used, total = #state.garden, Store.totalSlots(state)
-	panel.title.Text = `Jardin ({used}/{total})`
+	panel.title.Text = `Garden ({used}/{total})`
 	local free = math.max(0, total - used)
-	summary.Text = `Revenu : +{Format.number(state.incomePerSecond)}/s · `
-		.. (if free == 0 then "jardin plein" elseif free == 1 then "1 case libre" else `{free} cases libres`)
+	summary.Text = `Income: +{Format.number(state.incomePerSecond)}/s · `
+		.. (if free == 0 then "garden full" elseif free == 1 then "1 slot free" else `{free} slots free`)
 
 	local key = gardenKey(state.garden)
 	if key == shownGarden then
@@ -177,7 +177,7 @@ local function render(state: Store.State)
 	if #state.garden == 0 then
 		local empty = Theme.label({
 			name = "Empty",
-			text = "Aucune plante : ouvre ton sac et plante tes récoltes.",
+			text = "No plants: open your bag and plant your harvest.",
 			size = UDim2.new(1, 0, 0, 60),
 			textSize = 18,
 			color = Theme.Colors.textDim,
@@ -195,7 +195,7 @@ local function render(state: Store.State)
 end
 
 function GardenUI.build()
-	panel = Panels.create(PANEL_ID, "Jardin")
+	panel = Panels.create(PANEL_ID, "Garden")
 	summary = Theme.label({
 		name = "Summary",
 		size = UDim2.new(1, 0, 0, 30),

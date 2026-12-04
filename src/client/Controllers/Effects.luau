@@ -84,8 +84,7 @@ end
 
 function Effects.formatDistance(distance: number): string
 	if distance >= 1000 then
-		local km = string.format("%.1f km", distance / 1000)
-		return (string.gsub(km, "%.", ","))
+		return string.format("%.1f km", distance / 1000)
 	end
 	return string.format("%d m", math.floor(distance + 0.5))
 end

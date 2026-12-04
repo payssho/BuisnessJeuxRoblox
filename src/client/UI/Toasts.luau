@@ -98,7 +98,7 @@ function Toasts.build(parent: Instance)
 
 	local function plantName(id: any): string
 		local def = if type(id) == "string" then Config.Plants[id] else nil
-		return if def then def.name else "Plante"
+		return if def then def.name else "Plant"
 	end
 	ToastBus.subscribe("sold", function(payload)
 		if type(payload.coins) == "number" then

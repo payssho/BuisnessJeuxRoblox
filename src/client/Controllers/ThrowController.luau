@@ -30,12 +30,12 @@ local TOUCH_BUTTON_POSITION = UDim2.new(1, -250, 1, -130)
 local TOUCH_BUTTON_SIZE = UDim2.fromOffset(90, 90)
 
 local ERROR_TEXT: { [string]: string } = {
-	bag_full = "Sac plein !",
-	no_item = "Rien à planter",
-	garden_full = "Jardin plein !",
-	server_full = "Trop de plantes ici",
-	not_enough_coins = "Pas assez de pièces",
-	max_slots = "Maximum atteint",
+	bag_full = "Bag full!",
+	no_item = "Nothing to plant",
+	garden_full = "Garden full!",
+	server_full = "Too many plants here",
+	not_enough_coins = "Not enough coins",
+	max_slots = "Max reached",
 }
 
 type State = "idle" | "charging" | "waiting"
@@ -147,7 +147,7 @@ local function setGauge(value: number)
 end
 
 local function showError(reason: string)
-	errorLabel.Text = ERROR_TEXT[reason] or "Impossible pour l'instant"
+	errorLabel.Text = ERROR_TEXT[reason] or "Can't do that right now"
 	errorLabel.TextTransparency = 0
 	errorLabel.TextStrokeTransparency = 0.2
 	local info = TweenInfo.new(0.5, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, 1.5)
@@ -291,7 +291,7 @@ function ThrowController.start()
 		Enum.KeyCode.ButtonR2
 	)
 	ContextActionService:SetPosition(ACTION, TOUCH_BUTTON_POSITION)
-	ContextActionService:SetTitle(ACTION, "Lancer")
+	ContextActionService:SetTitle(ACTION, "Throw")
 	resizeTouchButton()
 	-- Le bouton tactile est recréé à chaque réapparition : on réapplique la taille.
 	player.CharacterAdded:Connect(function()

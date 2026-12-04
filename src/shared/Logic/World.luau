@@ -139,7 +139,7 @@ function World.padOffset(slot: number): XZ
 	}
 end
 
--- "0 m", "100 m", "2 km", "1 000 km" (distances en mètres).
+-- "0 m", "100 m", "2 km", "1,000 km" (distances en mètres).
 function World.distanceLabel(meters: number): string
 	if meters < 1000 then
 		return `{math.floor(meters)} m`
@@ -147,9 +147,9 @@ function World.distanceLabel(meters: number): string
 	local km = math.floor(meters / 1000)
 	local text = tostring(km)
 	if km >= 1000 then
-		-- Espace des milliers à la française.
-		text = string.reverse((string.gsub(string.reverse(text), "(%d%d%d)", "%1 ")))
-		text = string.gsub(text, "^ ", "")
+		-- Virgule des milliers.
+		text = string.reverse((string.gsub(string.reverse(text), "(%d%d%d)", "%1,")))
+		text = string.gsub(text, "^,", "")
 	end
 	return `{text} km`
 end
@@ -169,12 +169,12 @@ end
 -- title : titre du pass Saison (deuxième ligne), nil = aucun.
 function World.ownerSignText(displayName: string?, title: string?): string
 	if displayName == nil or displayName == "" then
-		return "Parcelle libre"
+		return "Free plot"
 	end
 	if title ~= nil and title ~= "" then
-		return `Jardin de {displayName}\n{title}`
+		return `{displayName}'s Garden\n{title}`
 	end
-	return `Jardin de {displayName}`
+	return `{displayName}'s Garden`
 end
 
 -- Apparence d'une plante : petite et translucide tant qu'elle pousse, néon pour légendaire et mythique.

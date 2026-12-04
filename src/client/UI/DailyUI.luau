@@ -64,7 +64,7 @@ local function rewardText(day: number, income: number): string
 		return Labels.Daily.legendary
 	end
 	local coins = math.max(Daily.MIN_COINS, income * Daily.SECONDS_BY_DAY[day])
-	return `{Format.number(coins)} pièces`
+	return `{Format.number(coins)} coins`
 end
 
 local function render(state: Store.State)
