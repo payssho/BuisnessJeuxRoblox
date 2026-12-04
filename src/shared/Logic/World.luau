@@ -36,33 +36,68 @@ World.PLOT_CENTER_X = 30 -- distance au couloir central
 World.PLOT_ROWS_Z = { -15, -42, -69 } -- 3 parcelles par côté, derrière le spawn
 World.COIN_WINDOW = 5 -- secondes entre deux bulles « +N »
 
--- Bandes de sol construites (le reste des biomes est montré par des portails-vitrines).
+-- Les 8 biomes sont des bandes du couloir, à échelle visuelle (160 studs par biome, sauf la Prairie).
 World.BUILT_BIOMES = {
 	{ id = "prairie", from = 0, to = 100 },
-	{ id = "verger", from = 100, to = 500 },
-	{ id = "desert", from = 500, to = 560 },
+	{ id = "verger", from = 100, to = 260 },
+	{ id = "desert", from = 260, to = 420 },
+	{ id = "marais", from = 420, to = 580 },
+	{ id = "montagne", from = 580, to = 740 },
+	{ id = "glacier", from = 740, to = 900 },
+	{ id = "volcan", from = 900, to = 1060 },
+	{ id = "ciel", from = 1060, to = 1220 },
 }
 
+World.LANE_LENGTH = 1220 -- fin de la dernière bande
+World.MAX_DISTANCE = 5000000 -- distance qui atterrit tout au bout du Ciel
+World.LANE_END_MARGIN = 10 -- l'atterrissage reste à 10 studs avant la fin du Ciel
+
+-- Bande { from, to } (studs en Z) d'un biome.
+function World.bandOf(biomeId: string): { from: number, to: number }
+	for _, band in World.BUILT_BIOMES do
+		if band.id == biomeId then
+			return { from = band.from, to = band.to }
+		end
+	end
+	error(`biome inconnu : {biomeId}`)
+end
+
+-- Position Z (studs) d'une distance réelle (m). Prairie et Verger : linéaire (1 m = 1 stud dans la Prairie) ;
+-- ensuite, échelle log dans la bande de chaque biome, entre son minDistance et celui du suivant
+-- (le Ciel va jusqu'à MAX_DISTANCE et s'arrête LANE_END_MARGIN avant la fin). NaN et négatif valent 0.
+function World.zForDistance(distance: number): number
+	local d = if distance == distance then math.clamp(distance, 0, World.MAX_DISTANCE) else 0
+	local count = #Config.Biomes
+	for i = count, 1, -1 do
+		local biome = Config.Biomes[i]
+		if d >= biome.minDistance then
+			local band = World.BUILT_BIOMES[i]
+			local nextMin = if i < count then Config.Biomes[i + 1].minDistance else World.MAX_DISTANCE
+			local zTo = if i < count then band.to else band.to - World.LANE_END_MARGIN
+			local frac
+			if i <= 2 then
+				frac = (d - biome.minDistance) / (nextMin - biome.minDistance)
+			else
+				frac = math.log(d / biome.minDistance) / math.log(nextMin / biome.minDistance)
+			end
+			return band.from + (zTo - band.from) * math.clamp(frac, 0, 1)
+		end
+	end
+	return 0
+end
+
 -- Point d'atterrissage visuel d'un lancer. Le lancer part toujours vers +Z (le couloir), quelle que soit
--- l'orientation du joueur. Jusqu'au Désert, 1 m = 1 stud (les panneaux de distance sont justes) ;
--- au-delà, la distance est comprimée en échelle log dans le Désert construit (far = true).
+-- l'orientation du joueur. far = au-delà du Verger (distance réelle comprimée).
 World.LANE_HALF_WIDTH = 20
 World.LANDING_MARGIN = 4
 World.LANDING_MIN_Z = 6
-World.FAR_FROM = 500 -- début du Désert
-World.FAR_MAX_DISTANCE = 2000000 -- distance qui atterrit tout au bout du couloir
 
 function World.landingPoint(fromX: number, distance: number): { x: number, z: number, far: boolean }
 	local half = World.LANE_HALF_WIDTH - World.LANDING_MARGIN
-	local x = math.clamp(fromX, -half, half)
+	local x = if fromX == fromX then math.clamp(fromX, -half, half) else 0
 	local d = if distance == distance then math.max(distance, 0) else 0
-	local lastZ = World.BUILT_BIOMES[#World.BUILT_BIOMES].to - 10
-	if d <= World.FAR_FROM then
-		return { x = x, z = math.max(d, World.LANDING_MIN_Z), far = false }
-	end
-	local span = lastZ - World.FAR_FROM
-	local frac = math.log(d / World.FAR_FROM) / math.log(World.FAR_MAX_DISTANCE / World.FAR_FROM)
-	return { x = x, z = World.FAR_FROM + span * math.clamp(frac, 0, 1), far = true }
+	local z = math.max(World.zForDistance(d), World.LANDING_MIN_Z)
+	return { x = x, z = z, far = d > Config.Biomes[3].minDistance }
 end
 
 World.BiomeColors = {
@@ -121,21 +156,6 @@ end
 
 function World.signText(biome: Config.Biome): string
 	return `{biome.name} — {World.distanceLabel(biome.minDistance)}`
-end
-
--- Biomes non construits physiquement : un portail-vitrine chacun.
-function World.showcaseBiomes(): { Config.Biome }
-	local built: { [string]: boolean } = {}
-	for _, b in World.BUILT_BIOMES do
-		built[b.id] = true
-	end
-	local out = {}
-	for _, biome in Config.Biomes do
-		if not built[biome.id] then
-			table.insert(out, biome)
-		end
-	end
-	return out
 end
 
 -- Texte de la bulle de revenu ; nil si rien à afficher.

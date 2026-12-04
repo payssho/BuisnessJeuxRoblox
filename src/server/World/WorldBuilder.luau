@@ -1,8 +1,8 @@
 --!strict
 -- Construit la carte en Parts au démarrage du serveur, dans Workspace.World (idempotent) :
--- place centrale + spawn, couloir de lancer vers +Z avec les 3 premiers biomes (0 à 560 m),
--- arches de biome, bornes de distance, décor low-poly, 6 parcelles de 24 emplacements,
--- portails-vitrines des biomes lointains.
+-- place centrale + spawn, couloir de lancer vers +Z avec les 8 biomes (bandes de World.BUILT_BIOMES,
+-- 1 220 studs), arches de biome, panneaux de distance réels, décor procédural par biome,
+-- 6 parcelles de 30 emplacements. Budget : moins de 1 500 parts au total.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -20,6 +20,8 @@ local HUB_DEPTH = 125 -- la place s'étend de Z = -HUB_DEPTH à 0
 local HUB_HALF_WIDTH = 80
 local SPAWN_POSITION = Vector3.new(0, 0.5, -4)
 local DECOR_MIN_X = 27 -- le décor reste hors du couloir de lancer
+-- Distances réelles (m) des panneaux le long du couloir.
+local MARKER_DISTANCES = { 50, 200, 300, 400, 1000, 5000, 20000, 100000, 500000, 2000000, 5000000 }
 
 WorldBuilder.SPAWN_POSITION = SPAWN_POSITION
 
@@ -164,15 +166,15 @@ local function tree(parent: Instance, base: Vector3, rng: Random, canopyColor: C
 	end
 end
 
-local function rock(parent: Instance, base: Vector3, rng: Random, color: Color3)
-	local s = rng:NextNumber(2, 5)
+local function rock(parent: Instance, base: Vector3, rng: Random, color: Color3, material: Enum.Material?, scale: number?)
+	local s = rng:NextNumber(2, 5) * (scale or 1)
 	makePart(parent, {
 		name = "Rock",
 		size = Vector3.new(s * rng:NextNumber(1, 1.6), s * 0.7, s),
 		cframe = CFrame.new(base + Vector3.new(0, s * 0.25, 0))
 			* CFrame.Angles(rng:NextNumber(-0.3, 0.3), rng:NextNumber(0, math.pi), rng:NextNumber(-0.3, 0.3)),
 		color = shade(color, rng:NextNumber(0.85, 1.1)),
-		material = Enum.Material.Slate,
+		material = material or Enum.Material.Slate,
 	})
 end
 
@@ -200,10 +202,40 @@ local function cactus(parent: Instance, base: Vector3, rng: Random)
 	end
 end
 
--- Position aléatoire hors couloir dans une bande de Z.
+-- Sapin : tronc + 3 étages de feuillage de plus en plus étroits.
+local function fir(parent: Instance, base: Vector3, rng: Random)
+	local scale = rng:NextNumber(0.9, 1.5)
+	makePart(parent, {
+		name = "Trunk",
+		size = Vector3.new(1.2 * scale, 3 * scale, 1.2 * scale),
+		cframe = CFrame.new(base + Vector3.new(0, 1.5 * scale, 0)),
+		color = Color3.fromRGB(95, 70, 50),
+		material = Enum.Material.Wood,
+	})
+	local yaw = rng:NextNumber(0, math.pi)
+	local green = shade(Color3.fromRGB(40, 95, 65), rng:NextNumber(0.85, 1.1))
+	for i = 1, 3 do
+		local w = (8 - i * 2) * scale
+		makePart(parent, {
+			name = "Needles",
+			size = Vector3.new(w, 2.6 * scale, w),
+			cframe = CFrame.new(base + Vector3.new(0, (3 + (i - 1) * 2.2 + 1.3) * scale, 0)) * CFrame.Angles(0, yaw + i, 0),
+			color = green,
+			material = Enum.Material.Grass,
+		})
+	end
+end
+
+-- Position aléatoire hors couloir dans une bande de Z (l'arche est à from + 10, on s'en écarte).
 local function sidePosition(rng: Random, zFrom: number, zTo: number): Vector3
 	local side = if rng:NextNumber() < 0.5 then -1 else 1
-	return Vector3.new(side * rng:NextNumber(DECOR_MIN_X, GROUND_HALF_WIDTH - 5), 0, rng:NextNumber(zFrom + 3, zTo - 3))
+	return Vector3.new(side * rng:NextNumber(DECOR_MIN_X, GROUND_HALF_WIDTH - 5), 0, rng:NextNumber(zFrom + 14, zTo - 3))
+end
+
+local function scatter(count: number, rng: Random, zFrom: number, zTo: number, fn: (Vector3) -> ())
+	for _ = 1, count do
+		fn(sidePosition(rng, zFrom, zTo))
+	end
 end
 
 local function decoratePrairie(parent: Instance, rng: Random, zFrom: number, zTo: number)
@@ -213,8 +245,7 @@ local function decoratePrairie(parent: Instance, rng: Random, zFrom: number, zTo
 		Color3.fromRGB(255, 255, 255),
 		Color3.fromRGB(170, 120, 255),
 	}
-	for _ = 1, 24 do
-		local p = sidePosition(rng, zFrom, zTo)
+	scatter(24, rng, zFrom, zTo, function(p)
 		local d = rng:NextNumber(2.5, 4.5)
 		makePart(parent, {
 			name = "Bush",
@@ -224,9 +255,8 @@ local function decoratePrairie(parent: Instance, rng: Random, zFrom: number, zTo
 			material = Enum.Material.Grass,
 			shape = Enum.PartType.Ball,
 		})
-	end
-	for _ = 1, 40 do
-		local p = sidePosition(rng, zFrom, zTo)
+	end)
+	scatter(40, rng, zFrom, zTo, function(p)
 		makePart(parent, {
 			name = "Flower",
 			size = Vector3.new(1, 1, 1),
@@ -235,19 +265,29 @@ local function decoratePrairie(parent: Instance, rng: Random, zFrom: number, zTo
 			shape = Enum.PartType.Ball,
 			solid = false,
 		})
-	end
-	for _ = 1, 6 do
-		tree(parent, sidePosition(rng, zFrom, zTo), rng, Color3.fromRGB(85, 160, 65), nil)
-	end
-	for _ = 1, 8 do
-		rock(parent, sidePosition(rng, zFrom, zTo), rng, Color3.fromRGB(140, 140, 135))
-	end
+	end)
+	scatter(30, rng, zFrom, zTo, function(p) -- touffes d'herbe haute
+		makePart(parent, {
+			name = "Grass",
+			size = Vector3.new(0.5, rng:NextNumber(1.5, 2.5), 0.5),
+			cframe = CFrame.new(p + Vector3.new(0, 0.9, 0)),
+			color = shade(Color3.fromRGB(110, 185, 70), rng:NextNumber(0.85, 1.15)),
+			material = Enum.Material.Grass,
+			solid = false,
+		})
+	end)
+	scatter(6, rng, zFrom, zTo, function(p)
+		tree(parent, p, rng, Color3.fromRGB(85, 160, 65), nil)
+	end)
+	scatter(8, rng, zFrom, zTo, function(p)
+		rock(parent, p, rng, Color3.fromRGB(140, 140, 135))
+	end)
 end
 
 local function decorateVerger(parent: Instance, rng: Random, zFrom: number, zTo: number)
 	local fruits = { Color3.fromRGB(220, 50, 45), Color3.fromRGB(255, 170, 40), Color3.fromRGB(240, 220, 70) }
 	-- Rangées de vergers régulières, légèrement décalées.
-	for z = zFrom + 15, zTo - 10, 25 do
+	for z = zFrom + 22, zTo - 8, 24 do
 		for _, x in { 35, 62, 90, 120 } do
 			for _, side in { -1, 1 } do
 				local jitter = Vector3.new(rng:NextNumber(-2, 2), 0, rng:NextNumber(-2, 2))
@@ -256,37 +296,328 @@ local function decorateVerger(parent: Instance, rng: Random, zFrom: number, zTo:
 			end
 		end
 	end
-	for _ = 1, 10 do
-		rock(parent, sidePosition(rng, zFrom, zTo), rng, Color3.fromRGB(130, 125, 115))
-	end
+	scatter(8, rng, zFrom, zTo, function(p)
+		rock(parent, p, rng, Color3.fromRGB(130, 125, 115))
+	end)
 end
 
 local function decorateDesert(parent: Instance, rng: Random, zFrom: number, zTo: number)
-	for _ = 1, 12 do
-		cactus(parent, sidePosition(rng, zFrom, zTo), rng)
-	end
-	for _ = 1, 6 do
-		rock(parent, sidePosition(rng, zFrom, zTo), rng, Color3.fromRGB(200, 150, 100))
-	end
-	-- Dunes à l'horizon.
+	scatter(36, rng, zFrom, zTo, function(p)
+		cactus(parent, p, rng)
+	end)
+	scatter(8, rng, zFrom, zTo, function(p)
+		rock(parent, p, rng, Color3.fromRGB(200, 150, 100), Enum.Material.Sandstone)
+	end)
+	-- Dunes basses de chaque côté (restent dans la bande).
 	local sand = rgb(World.BiomeColors.desert)
-	for i = 1, 5 do
-		local d = rng:NextNumber(40, 70)
+	scatter(16, rng, zFrom, zTo, function(p)
+		local d = rng:NextNumber(14, 30)
 		makePart(parent, {
 			name = "Dune",
-			size = Vector3.new(d * 1.8, d, d),
-			cframe = CFrame.new((i - 3) * 60 + rng:NextNumber(-10, 10), -d * 0.3, zTo + d * 0.35),
+			size = Vector3.new(d * 1.8, d * 0.6, d),
+			cframe = CFrame.new(p.X, -d * 0.18, p.Z) * CFrame.Angles(0, rng:NextNumber(0, math.pi), 0),
 			color = shade(sand, rng:NextNumber(0.9, 1.05)),
 			material = Enum.Material.Sand,
 			shape = Enum.PartType.Ball,
 		})
+	end)
+end
+
+local function decorateMarais(parent: Instance, rng: Random, zFrom: number, zTo: number)
+	-- Eau : le matériau Water est réservé au terrain, on pose des parts bleues translucides.
+	local waterColor = Color3.fromRGB(60, 120, 140)
+	local pools: { Vector3 } = {}
+	scatter(12, rng, zFrom, zTo, function(p)
+		local w, l = rng:NextNumber(14, 30), rng:NextNumber(14, 30)
+		table.insert(pools, p)
+		makePart(parent, {
+			name = "Water",
+			size = Vector3.new(w, 0.3, l),
+			cframe = CFrame.new(p.X, 0.1, p.Z) * CFrame.Angles(0, rng:NextNumber(0, math.pi), 0),
+			color = waterColor,
+			material = Enum.Material.SmoothPlastic,
+			transparency = 0.4,
+			solid = false,
+		})
+	end)
+	-- Roseaux et nénuphars autour des mares.
+	for _, pool in pools do
+		for _ = 1, 5 do
+			local h = rng:NextNumber(3.5, 6)
+			makePart(parent, {
+				name = "Reed",
+				size = Vector3.new(0.4, h, 0.4),
+				cframe = CFrame.new(pool + Vector3.new(rng:NextNumber(-10, 10), h / 2, rng:NextNumber(-10, 10))),
+				color = Color3.fromRGB(110, 140, 70),
+				material = Enum.Material.Grass,
+				solid = false,
+			})
+		end
+		local pad = makePart(parent, {
+			name = "LilyPad",
+			size = Vector3.new(0.3, 2.2, 2.2),
+			cframe = CFrame.new(pool + Vector3.new(rng:NextNumber(-6, 6), 0.35, rng:NextNumber(-6, 6))) * CFrame.Angles(0, 0, math.rad(90)),
+			color = Color3.fromRGB(70, 150, 80),
+			shape = Enum.PartType.Cylinder,
+			solid = false,
+		})
+		pad.Name = "LilyPad"
 	end
+	-- Arbres morts et souches.
+	scatter(14, rng, zFrom, zTo, function(p)
+		local h = rng:NextNumber(5, 9)
+		makePart(parent, {
+			name = "DeadTree",
+			size = Vector3.new(1.2, h, 1.2),
+			cframe = CFrame.new(p + Vector3.new(0, h / 2, 0)) * CFrame.Angles(0, 0, rng:NextNumber(-0.15, 0.15)),
+			color = Color3.fromRGB(70, 60, 50),
+			material = Enum.Material.Wood,
+		})
+		makePart(parent, {
+			name = "Branch",
+			size = Vector3.new(0.7, h * 0.4, 0.7),
+			cframe = CFrame.new(p + Vector3.new(1.2, h * 0.7, 0)) * CFrame.Angles(0, 0, -0.8),
+			color = Color3.fromRGB(70, 60, 50),
+			material = Enum.Material.Wood,
+			solid = false,
+		})
+	end)
+	scatter(16, rng, zFrom, zTo, function(p) -- touffes de mousse
+		local d = rng:NextNumber(2, 4)
+		makePart(parent, {
+			name = "Moss",
+			size = Vector3.new(d, d * 0.6, d),
+			cframe = CFrame.new(p + Vector3.new(0, d * 0.2, 0)),
+			color = Color3.fromRGB(70, 110, 55),
+			material = Enum.Material.Grass,
+			shape = Enum.PartType.Ball,
+			solid = false,
+		})
+	end)
+end
+
+local function decorateMontagne(parent: Instance, rng: Random, zFrom: number, zTo: number)
+	scatter(26, rng, zFrom, zTo, function(p)
+		fir(parent, p, rng)
+	end)
+	scatter(26, rng, zFrom, zTo, function(p)
+		rock(parent, p, rng, Color3.fromRGB(125, 120, 118), Enum.Material.Slate)
+	end)
+	-- Pics rocheux au fond de chaque côté.
+	scatter(10, rng, zFrom, zTo, function(p)
+		local h = rng:NextNumber(18, 34)
+		local w = rng:NextNumber(10, 18)
+		makePart(parent, {
+			name = "Peak",
+			size = Vector3.new(w, h, w * 0.8),
+			cframe = CFrame.new(Vector3.new(p.X + (if p.X < 0 then -25 else 25), h * 0.4, p.Z))
+				* CFrame.Angles(rng:NextNumber(-0.12, 0.12), rng:NextNumber(0, math.pi), rng:NextNumber(-0.12, 0.12)),
+			color = shade(Color3.fromRGB(115, 110, 108), rng:NextNumber(0.85, 1.1)),
+			material = Enum.Material.Slate,
+		})
+	end)
+end
+
+local function decorateGlacier(parent: Instance, rng: Random, zFrom: number, zTo: number)
+	-- Pics de glace : blocs fins inclinés, translucides.
+	scatter(70, rng, zFrom, zTo, function(p)
+		local h = rng:NextNumber(5, 16)
+		local w = rng:NextNumber(1.5, 3.5)
+		makePart(parent, {
+			name = "IceSpike",
+			size = Vector3.new(w, h, w),
+			cframe = CFrame.new(p + Vector3.new(0, h * 0.45, 0))
+				* CFrame.Angles(rng:NextNumber(-0.2, 0.2), rng:NextNumber(0, math.pi), rng:NextNumber(-0.2, 0.2)),
+			color = shade(Color3.fromRGB(170, 220, 245), rng:NextNumber(0.9, 1.15)),
+			material = if rng:NextNumber() < 0.5 then Enum.Material.Ice else Enum.Material.Glacier,
+			transparency = rng:NextNumber(0.05, 0.3),
+		})
+	end)
+	scatter(24, rng, zFrom, zTo, function(p) -- congères
+		local d = rng:NextNumber(4, 9)
+		makePart(parent, {
+			name = "SnowDrift",
+			size = Vector3.new(d * 1.4, d * 0.5, d),
+			cframe = CFrame.new(p.X, d * 0.05, p.Z),
+			color = Color3.fromRGB(240, 246, 252),
+			material = Enum.Material.Snow,
+			shape = Enum.PartType.Ball,
+		})
+	end)
+	scatter(8, rng, zFrom, zTo, function(p) -- gros blocs de glace au fond
+		local h = rng:NextNumber(16, 28)
+		local w = rng:NextNumber(8, 14)
+		makePart(parent, {
+			name = "IceBlock",
+			size = Vector3.new(w, h, w),
+			cframe = CFrame.new(p.X + (if p.X < 0 then -22 else 22), h * 0.4, p.Z)
+				* CFrame.Angles(rng:NextNumber(-0.15, 0.15), rng:NextNumber(0, math.pi), rng:NextNumber(-0.15, 0.15)),
+			color = Color3.fromRGB(150, 205, 235),
+			material = Enum.Material.Glacier,
+			transparency = 0.15,
+		})
+	end)
+end
+
+local function decorateVolcan(parent: Instance, rng: Random, zFrom: number, zTo: number)
+	local lava = Color3.fromRGB(255, 110, 30)
+	scatter(36, rng, zFrom, zTo, function(p)
+		rock(parent, p, rng, Color3.fromRGB(45, 40, 42), Enum.Material.Basalt, rng:NextNumber(0.8, 1.6))
+	end)
+	-- Rivières de lave (Neon orange), à plat, parallèles au couloir.
+	for i = 1, 12 do
+		local side = if i % 2 == 0 then -1 else 1
+		local length = rng:NextNumber(30, 60)
+		makePart(parent, {
+			name = "LavaRiver",
+			size = Vector3.new(rng:NextNumber(3, 6), 0.3, length),
+			cframe = CFrame.new(side * rng:NextNumber(DECOR_MIN_X + 3, 110), 0.15, rng:NextNumber(zFrom + 14 + length / 2, zTo - length / 2))
+				* CFrame.Angles(0, rng:NextNumber(-0.3, 0.3), 0),
+			color = lava,
+			material = Enum.Material.Neon,
+			solid = false,
+		})
+	end
+	-- Deux volcans : cône en gradins et lueur au sommet.
+	for _, side in { -1, 1 } do
+		local base = Vector3.new(side * 115, 0, zFrom + 90)
+		for i = 1, 3 do
+			local w = (4 - i) * 14
+			makePart(parent, {
+				name = "VolcanoTier",
+				size = Vector3.new(w, 10, w),
+				cframe = CFrame.new(base + Vector3.new(0, (i - 1) * 10 + 5, 0)) * CFrame.Angles(0, i * 0.4, 0),
+				color = Color3.fromRGB(50, 42, 42),
+				material = Enum.Material.Basalt,
+			})
+		end
+		makePart(parent, {
+			name = "Crater",
+			size = Vector3.new(11, 1, 11),
+			cframe = CFrame.new(base + Vector3.new(0, 30.3, 0)),
+			color = lava,
+			material = Enum.Material.Neon,
+			solid = false,
+		})
+	end
+	scatter(24, rng, zFrom, zTo, function(p) -- braises en suspension
+		makePart(parent, {
+			name = "Ember",
+			size = Vector3.new(0.6, 0.6, 0.6),
+			cframe = CFrame.new(p + Vector3.new(0, rng:NextNumber(3, 14), 0)),
+			color = Color3.fromRGB(255, 150, 40),
+			material = Enum.Material.Neon,
+			shape = Enum.PartType.Ball,
+			solid = false,
+		})
+	end)
+end
+
+local function decorateCiel(parent: Instance, rng: Random, zFrom: number, zTo: number)
+	local white = Color3.fromRGB(250, 252, 255)
+	-- Îlots de nuages flottants : 3 boules aplaties par îlot, hors du couloir.
+	scatter(26, rng, zFrom, zTo, function(p)
+		local y = rng:NextNumber(8, 40)
+		for k = 1, 3 do
+			local d = rng:NextNumber(7, 14)
+			makePart(parent, {
+				name = "CloudIsland",
+				size = Vector3.new(d * 1.5, d * 0.55, d),
+				cframe = CFrame.new(p + Vector3.new((k - 2) * d * 0.6, y + rng:NextNumber(-1, 1), rng:NextNumber(-3, 3))),
+				color = shade(white, rng:NextNumber(0.94, 1)),
+				material = Enum.Material.SmoothPlastic,
+				shape = Enum.PartType.Ball,
+				transparency = 0.05,
+				solid = false,
+			})
+		end
+	end)
+	scatter(30, rng, zFrom, zTo, function(p) -- petits cumulus posés sur le sol nuage
+		local d = rng:NextNumber(3, 7)
+		makePart(parent, {
+			name = "Puff",
+			size = Vector3.new(d, d * 0.7, d),
+			cframe = CFrame.new(p + Vector3.new(0, d * 0.2, 0)),
+			color = white,
+			material = Enum.Material.SmoothPlastic,
+			shape = Enum.PartType.Ball,
+			solid = false,
+		})
+	end)
+	scatter(8, rng, zFrom, zTo, function(p) -- étoiles filantes dorées
+		makePart(parent, {
+			name = "Sparkle",
+			size = Vector3.new(0.8, 0.8, 0.8),
+			cframe = CFrame.new(p + Vector3.new(0, rng:NextNumber(20, 55), 0)),
+			color = Color3.fromRGB(255, 235, 150),
+			material = Enum.Material.Neon,
+			shape = Enum.PartType.Ball,
+			solid = false,
+		})
+	end)
 end
 
 local DECORATORS: { [string]: (Instance, Random, number, number) -> () } = {
 	prairie = decoratePrairie,
 	verger = decorateVerger,
 	desert = decorateDesert,
+	marais = decorateMarais,
+	montagne = decorateMontagne,
+	glacier = decorateGlacier,
+	volcan = decorateVolcan,
+	ciel = decorateCiel,
+}
+
+-- Sol de chaque biome : matériau et couleur du couloir et des côtés.
+local GROUND: { [string]: { laneMaterial: Enum.Material, material: Enum.Material, lane: Color3, side: Color3 } } = {
+	prairie = {
+		laneMaterial = Enum.Material.Grass,
+		material = Enum.Material.Grass,
+		lane = Color3.fromRGB(125, 195, 95),
+		side = Color3.fromRGB(112, 178, 84),
+	},
+	verger = {
+		laneMaterial = Enum.Material.Grass,
+		material = Enum.Material.Grass,
+		lane = Color3.fromRGB(83, 155, 70),
+		side = Color3.fromRGB(74, 138, 62),
+	},
+	desert = {
+		laneMaterial = Enum.Material.Sand,
+		material = Enum.Material.Sand,
+		lane = Color3.fromRGB(240, 212, 145),
+		side = Color3.fromRGB(226, 196, 128),
+	},
+	marais = {
+		laneMaterial = Enum.Material.Grass,
+		material = Enum.Material.Mud,
+		lane = Color3.fromRGB(85, 120, 80),
+		side = Color3.fromRGB(70, 95, 65),
+	},
+	montagne = {
+		laneMaterial = Enum.Material.Rock,
+		material = Enum.Material.Slate,
+		lane = Color3.fromRGB(150, 145, 140),
+		side = Color3.fromRGB(120, 116, 112),
+	},
+	glacier = {
+		laneMaterial = Enum.Material.Ice,
+		material = Enum.Material.Snow,
+		lane = Color3.fromRGB(190, 230, 250),
+		side = Color3.fromRGB(235, 243, 250),
+	},
+	volcan = {
+		laneMaterial = Enum.Material.Basalt,
+		material = Enum.Material.Basalt,
+		lane = Color3.fromRGB(70, 58, 56),
+		side = Color3.fromRGB(45, 38, 38),
+	},
+	ciel = {
+		laneMaterial = Enum.Material.SmoothPlastic,
+		material = Enum.Material.SmoothPlastic,
+		lane = Color3.fromRGB(255, 255, 255),
+		side = Color3.fromRGB(240, 246, 255),
+	},
 }
 
 ------------------------------------------------------------------ couloir et biomes
@@ -298,7 +629,7 @@ local function buildBiomeStrip(parent: Instance, strip: { id: string, from: numb
 	folder.Parent = parent
 
 	local color = rgb(World.BiomeColors[strip.id])
-	local material = if strip.id == "desert" then Enum.Material.Sand else Enum.Material.Grass
+	local ground = GROUND[strip.id]
 	local length = strip.to - strip.from
 	local zMid = (strip.from + strip.to) / 2
 	local sideWidth = GROUND_HALF_WIDTH - LANE_HALF_WIDTH
@@ -307,16 +638,16 @@ local function buildBiomeStrip(parent: Instance, strip: { id: string, from: numb
 		name = "Lane",
 		size = Vector3.new(LANE_HALF_WIDTH * 2, 2, length),
 		cframe = CFrame.new(0, -1, zMid),
-		color = shade(color, 1.12),
-		material = material,
+		color = ground.lane,
+		material = ground.laneMaterial,
 	})
 	for _, side in { -1, 1 } do
 		makePart(folder, {
 			name = "Ground",
 			size = Vector3.new(sideWidth, 2, length),
 			cframe = CFrame.new(side * (LANE_HALF_WIDTH + sideWidth / 2), -1, zMid),
-			color = color,
-			material = material,
+			color = ground.side,
+			material = ground.material,
 		})
 	end
 
@@ -380,14 +711,13 @@ local function buildLane(parent: Instance, rng: Random)
 		})
 	end
 
-	-- Bornes de distance tous les 50 m (les arches marquent déjà 100 et 500).
+	-- Panneaux de distance réels, placés avec la même échelle que l'atterrissage (World.zForDistance).
+	-- Les arches marquent déjà le début de chaque biome (100 m, 500 m, 2 km, 10 km...).
 	local markers = Instance.new("Folder")
 	markers.Name = "Markers"
 	markers.Parent = lane
-	for z = 50, lastZ - 10, 50 do
-		if z == 100 or z == 500 then
-			continue
-		end
+	for _, meters in MARKER_DISTANCES do
+		local z = World.zForDistance(meters)
 		for _, side in { -1, 1 } do
 			local x = side * (LANE_HALF_WIDTH + 3)
 			makePart(markers, {
@@ -401,8 +731,8 @@ local function buildLane(parent: Instance, rng: Random)
 				markers,
 				Vector3.new(x, 5, z),
 				Vector3.new(0, 0, -1),
-				Vector3.new(6, 2.4, 0.4),
-				World.distanceLabel(z),
+				Vector3.new(7, 2.4, 0.4),
+				World.distanceLabel(meters),
 				Color3.fromRGB(40, 60, 40),
 				false
 			)
@@ -567,72 +897,6 @@ local function buildPlot(parent: Instance, index: number): Model
 	return model
 end
 
------------------------------------------------------------------- portails-vitrines
-
-local function buildShowcases(parent: Instance)
-	local folder = Instance.new("Folder")
-	folder.Name = "Showcases"
-	folder.Parent = parent
-
-	local list = World.showcaseBiomes()
-	local z = -HUB_DEPTH + 14
-	local spacing = 24
-	for i, biome in list do
-		local x = (i - (#list + 1) / 2) * spacing
-		local color = rgb(World.BiomeColors[biome.id])
-		local frame = shade(color, 0.55)
-		local portal = Instance.new("Model")
-		portal.Name = "Portal_" .. biome.id
-		for _, s in { -1, 1 } do
-			makePart(portal, {
-				name = "Pillar",
-				size = Vector3.new(2, 18, 2),
-				cframe = CFrame.new(x + s * 8, 9, z),
-				color = frame,
-				material = Enum.Material.Slate,
-			})
-		end
-		makePart(portal, {
-			name = "Lintel",
-			size = Vector3.new(18, 2, 2.4),
-			cframe = CFrame.new(x, 19, z),
-			color = frame,
-			material = Enum.Material.Slate,
-		})
-		local veil = makePart(portal, {
-			name = "Veil",
-			size = Vector3.new(14, 17, 0.3),
-			cframe = CFrame.lookAt(Vector3.new(x, 9, z), Vector3.new(x, 9, z + 1)),
-			color = color,
-			material = Enum.Material.Neon,
-			transparency = 0.35,
-			solid = false,
-		})
-		addSurfaceText(veil, `Lancer à\n{World.distanceLabel(biome.minDistance)}`, Color3.new(1, 1, 1))
-		makeSign(
-			portal,
-			Vector3.new(x, 22.5, z),
-			Vector3.new(0, 0, 1),
-			Vector3.new(18, 4.5, 0.6),
-			biome.name,
-			shade(color, 0.4)
-		)
-		portal:SetAttribute("Biome", biome.id)
-		portal:SetAttribute("MinDistance", biome.minDistance)
-		portal.Parent = folder
-	end
-
-	makeSign(
-		folder,
-		Vector3.new(0, 30, z),
-		Vector3.new(0, 0, 1),
-		Vector3.new(50, 5, 0.6),
-		"Biomes lointains : lance plus loin !",
-		Color3.fromRGB(45, 45, 70),
-		false
-	)
-end
-
 ------------------------------------------------------------------ API
 
 -- Supprime la plaque et le spawn par défaut du gabarit Baseplate (sinon deux spawns, sol superposé).
@@ -666,8 +930,6 @@ function WorldBuilder.build(): Folder
 	for i = 1, World.PLOT_COUNT do
 		buildPlot(plots, i)
 	end
-
-	buildShowcases(world)
 
 	world.Parent = Workspace
 

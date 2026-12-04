@@ -26,7 +26,7 @@ local PANEL_ID = "daily"
 local CARD_SIZE = Vector2.new(118, 104)
 local CLAIM_COOLDOWN = 1
 local AUTO_OPEN_DELAY = 1.5 -- laisse la carte et le HUD apparaître avant d'ouvrir
-local AFTER_LANDED_DELAY = 3.7 -- laisse la caméra du premier lancer revenir (3,2 s)
+local AFTER_LANDED_DELAY = 4.1 -- laisse la caméra du premier lancer revenir (3,6 s)
 
 type Card = { frame: Frame, dayLabel: TextLabel, rewardLabel: TextLabel, stateLabel: TextLabel }
 
