@@ -8,12 +8,14 @@
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Logic.Config)
 local Economy = require(Shared.Logic.Economy)
 local Format = require(Shared.Logic.Format)
+local Remotes = require(Shared.Remotes)
 local Theme = require(script.Parent.Theme)
 local Labels = require(script.Parent.Labels)
 local Panels = require(script.Parent.Panels)
@@ -45,6 +47,8 @@ local currentTab = "passes"
 local tabChosen = false -- le joueur a choisi un onglet : on ne bascule plus tout seul sur Boosts
 local prices: { [string]: number } = {}
 local lastPrompt = -math.huge
+-- Dans Studio, un achat sans id Roblox (0) est simulé par le serveur (remote StudioBuy).
+local IS_STUDIO = RunService:IsStudio()
 
 local function isPass(key: string): boolean
 	return M.Passes[key] ~= nil
@@ -67,7 +71,14 @@ end
 
 local function prompt(key: string)
 	local id = idOf(key)
-	if id == 0 or os.clock() - lastPrompt < PROMPT_COOLDOWN then
+	if os.clock() - lastPrompt < PROMPT_COOLDOWN then
+		return
+	end
+	if id == 0 then
+		if IS_STUDIO then
+			lastPrompt = os.clock()
+			Remotes.StudioBuy:FireServer(key)
+		end
 		return
 	end
 	lastPrompt = os.clock()
@@ -170,14 +181,14 @@ local function renderCard(key: string, card: Card, state: Store.State)
 	if owned then
 		card.button.Text = L.owned
 		Theme.setEnabled(card.button, false)
-	elseif id == 0 then
+	elseif id == 0 and not IS_STUDIO then
 		card.button.Text = L.soon
 		Theme.setEnabled(card.button, false)
 	elseif key == "instantGrow" and not anyGrowing(state) then
 		card.button.Text = Labels.Garden.nothingGrowing
 		Theme.setEnabled(card.button, false)
 	else
-		card.button.Text = L.buy
+		card.button.Text = if id == 0 then L.studioTest else L.buy
 		Theme.setEnabled(card.button, true)
 	end
 

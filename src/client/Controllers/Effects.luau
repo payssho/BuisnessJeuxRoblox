@@ -1,9 +1,9 @@
 --!strict
 -- Effets visuels du lancer (client uniquement) : graine en arc (Bézier quadratique sur RenderStepped),
--- traînée, caméra qui suit puis revient (2,5 s au total), pousse de plante en 2 s avec particules et son,
+-- traînée, caméra qui suit puis revient (3,2 s au total), pousse de plante en 2 s avec particules et son,
 -- texte de distance flottant. Tout ce qui est créé est nettoyé via Debris.
--- Au-delà de MAX_VISIBLE_DISTANCE, la graine part vers le ciel en fondu et la plante apparaît
--- à une position provisoire devant le joueur (la vitrine du biome viendra avec la carte).
+-- La graine part toujours vers le couloir de lancer (World.landingPoint) : 1 m = 1 stud jusqu'au Désert,
+-- puis échelle log jusqu'au bout du couloir pour les biomes lointains.
 
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
@@ -14,14 +14,14 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Logic.Config)
+local World = require(Shared.Logic.World)
 
 local Effects = {}
 
-local MAX_VISIBLE_DISTANCE = 500 -- 1 m = 1 stud
-local SKY_PLANT_OFFSET = 30
+local MAX_FLIGHT_STUDS = 560 -- longueur du couloir construit
 local MAX_ARC_HEIGHT = 150
 local ARC_HEIGHT_RATIO = 0.3
-local CAMERA_TOTAL = 2.5
+local CAMERA_TOTAL = 3.2 -- vol (≤ 1,8 s) + pousse visible + retour
 local CAMERA_RETURN = 0.4
 local GROW_TIME = 2
 local PLANT_LIFETIME = 8
@@ -202,7 +202,7 @@ local function runCamera(look: Vector3, getTarget: () -> Vector3?)
 			if target then
 				local eye = target - look * 22 + Vector3.new(0, 10, 0)
 				local goal = CFrame.lookAt(eye, target)
-				local alpha = 1 - math.exp(-dt * 6)
+				local alpha = 1 - math.exp(-dt * 8)
 				cam.CFrame = cam.CFrame:Lerp(goal, alpha)
 			end
 		elseif elapsed < CAMERA_TOTAL then
@@ -350,39 +350,29 @@ local function growPlant(groundPos: Vector3, plantId: string, distance: number)
 end
 
 -- Joue toute la séquence d'un lancer réussi. Ne bloque pas (s'exécute sur RenderStepped / tweens).
--- look : direction capturée au relâchement (pas au moment où la réponse arrive).
+-- look : ignoré (gardé pour compatibilité) ; la direction vient du point d'atterrissage dans le couloir.
 -- opts.camera = false : version légère (graine + pousse, sans prendre la caméra), pour le lancer auto.
 function Effects.playLanded(root: BasePart, look: Vector3, distance: number, plantId: string, opts: { camera: boolean? }?)
 	local plant = Config.Plants[plantId]
 	local rarity = plant and plant.rarity or "common"
 
-	local flat = Vector3.new(look.X, 0, look.Z)
-	look = if flat.Magnitude > 1e-3 then flat.Unit else Vector3.new(0, 0, 1)
 	local rootPos = root.Position
 	local floorY = rootPos.Y - 3
+	local land = World.landingPoint(rootPos.X, distance)
+	local plantPos = groundAt(Vector3.new(land.x, floorY, land.z), floorY)
 
-	local p0 = rootPos + look * 2 + Vector3.new(0, 2, 0)
-	local p2: Vector3
-	local p1: Vector3
-	local flight: number
-	local sky = distance > MAX_VISIBLE_DISTANCE
-	local plantPos: Vector3
+	-- Direction réelle du vol (vers le couloir), pas l'orientation du personnage.
+	local toLand = Vector3.new(plantPos.X - rootPos.X, 0, plantPos.Z - rootPos.Z)
+	local dir = if toLand.Magnitude > 1e-3 then toLand.Unit else Vector3.new(0, 0, 1)
+	look = dir
 
-	if sky then
-		-- Trop loin pour la carte visible : la graine file vers le ciel et disparaît.
-		p2 = p0 + look * 40 + Vector3.new(0, 140, 0)
-		p1 = p0 + look * 10 + Vector3.new(0, 60, 0)
-		flight = 1.2
-		plantPos = groundAt(rootPos + look * SKY_PLANT_OFFSET, floorY)
-	else
-		local d = math.max(distance, 0)
-		plantPos = groundAt(rootPos + look * d, floorY)
-		p2 = plantPos + Vector3.new(0, 0.4, 0)
-		local height = math.min(d * ARC_HEIGHT_RATIO, MAX_ARC_HEIGHT)
-		-- Pour une Bézier quadratique, le sommet vaut la moitié du décalage du point de contrôle.
-		p1 = (p0 + p2) / 2 + Vector3.new(0, height * 2 + 2, 0)
-		flight = math.clamp(0.5 + d / MAX_VISIBLE_DISTANCE * 1.1, 0.5, 1.6)
-	end
+	local p0 = rootPos + dir * 2 + Vector3.new(0, 2, 0)
+	local p2 = plantPos + Vector3.new(0, 0.4, 0)
+	local horizontal = Vector3.new(p2.X - p0.X, 0, p2.Z - p0.Z).Magnitude
+	local height = math.min(horizontal * ARC_HEIGHT_RATIO, MAX_ARC_HEIGHT)
+	-- Pour une Bézier quadratique, le sommet vaut la moitié du décalage du point de contrôle.
+	local p1 = (p0 + p2) / 2 + Vector3.new(0, height * 2 + 2, 0)
+	local flight = math.clamp(0.5 + horizontal / MAX_FLIGHT_STUDS * 1.3, 0.5, 1.8)
 
 	local seed = makeSeed(rarity, p0)
 	local current: Vector3 = p0
@@ -404,9 +394,6 @@ function Effects.playLanded(root: BasePart, look: Vector3, distance: number, pla
 		current = bezier(p0, p1, p2, t)
 		if seed.Parent then
 			seed.CFrame = CFrame.new(current)
-			if sky then
-				seed.Transparency = t
-			end
 		end
 		if t >= 1 then
 			if connection then
@@ -416,9 +403,6 @@ function Effects.playLanded(root: BasePart, look: Vector3, distance: number, pla
 			seed.Transparency = 1
 			-- Laisse la traînée s'estomper avant de supprimer la graine.
 			Debris:AddItem(seed, 0.5)
-			if sky then
-				current = plantPos
-			end
 			plantHead = growPlant(plantPos, plantId, distance)
 		end
 	end)

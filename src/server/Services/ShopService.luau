@@ -9,6 +9,7 @@
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Logic.Config)
@@ -273,6 +274,47 @@ local function onPassPurchaseFinished(player: Player, passId: number, purchased:
 	Remotes.Toast:FireClient(player, { kind = "purchase", key = key, pass = true })
 end
 
+-- Test dans Studio ----------------------------------------------------------------------------------
+-- Tant qu'un pass / produit n'a pas d'id Roblox (0), Studio ne peut pas ouvrir de vraie invite d'achat.
+-- Dans Studio uniquement, on accorde directement l'effet pour pouvoir tester la boutique.
+-- RunService:IsStudio() est faux sur les vrais serveurs : ce remote n'y fait rien.
+
+local lastStudioBuy: { [Player]: number } = {}
+
+local function onStudioBuy(player: Player, key: any)
+	if not RunService:IsStudio() or type(key) ~= "string" then
+		return
+	end
+	local now = os.clock()
+	if lastStudioBuy[player] and now - lastStudioBuy[player] < TOGGLE_COOLDOWN then
+		return
+	end
+	lastStudioBuy[player] = now
+
+	if M.Passes[key] ~= nil then
+		grantPass(player, key)
+		DataService.pushState(player)
+		Remotes.Toast:FireClient(player, { kind = "purchase", key = key, pass = true })
+		return
+	end
+	local grant = if M.Products[key] ~= nil then GRANTS[key] else nil
+	if grant == nil then
+		return
+	end
+	local summary: Summary? = nil
+	local applied = DataService.update(player, function(data)
+		summary = grant(player, data, os.time())
+	end)
+	if not applied then
+		return
+	end
+	afterGrant(player, key)
+	local payload: Summary = summary or {}
+	payload.kind = "purchase"
+	payload.key = key
+	Remotes.Toast:FireClient(player, payload)
+end
+
 -- Lancer auto ---------------------------------------------------------------------------------------
 
 local lastToggle: { [Player]: number } = {}
@@ -321,6 +363,7 @@ function ShopService.start()
 	MarketplaceService.ProcessReceipt = safeProcessReceipt
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(onPassPurchaseFinished)
 	Remotes.ToggleAuto.OnServerEvent:Connect(onToggleAuto)
+	Remotes.StudioBuy.OnServerEvent:Connect(onStudioBuy)
 
 	DataService.onLoaded.Event:Connect(function(player: Player)
 		task.spawn(checkPasses, player)
@@ -328,6 +371,7 @@ function ShopService.start()
 	Players.PlayerRemoving:Connect(function(player)
 		lastToggle[player] = nil
 		warnedFull[player] = nil
+		lastStudioBuy[player] = nil
 	end)
 
 	task.spawn(function()
